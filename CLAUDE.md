@@ -80,6 +80,7 @@ Used by `/spec`, `/plan`, `/feature`, and `/retrofit` to decide what documentati
 ## Related Docs
 
 - `BRIEF.md` — original discovery notes and decision log. Superseded by this file wherever the two conflict; kept for historical context on *why* decisions were made.
+- `ROADMAP.md` — the living, project-wide view of what's in flight, what's next, and what's been deliberately deferred (nice-to-haves, not-yet-specced capabilities). Check/update it whenever a capability ships or starts, or a new deferred item comes up during spec work. Per-capability increments still live in each `_features/*.md`'s own `Increments` section.
 - `UX.md` — early UX/UI notes (look, feel, layout principles). Mobile-first (~85% of usage), extremely clean/frictionless, tool-not-showcase. No visual direction locked in yet — being worked out iteratively alongside feature work.
 - `.claude/commands/` — `/spec`, `/plan`, `/feature`, `/implement-step`, `/retrofit`, `/commit-message`. Originally copied from a prior Umbraco/.NET project, since rewritten for this stack (Vue/Vite/Tailwind/Supabase instead of Razor/.uda/ModelsBuilder).
 - `.claude/agents/` — `accessibility-reviewer`, `perf-reviewer`, `code-reviewer`. Reviewer agents invoked by `/retrofit` and (generically) `/code-review`; also rewritten for this stack, with `code-reviewer`'s highest-priority check being RLS correctness against the ownership/sharing model above.

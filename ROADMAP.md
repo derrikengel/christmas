@@ -1,0 +1,32 @@
+# Roadmap
+
+The single place to see what's in flight, what's next, and what's been deliberately pushed off. Per-capability increments still live in each `_features/*.md`'s own `Increments` section (finer-grained, scoped to that capability) — this file is the cross-cutting, whole-project view, primarily useful for anything not yet specced or spanning more than one capability.
+
+Update this file whenever a capability ships, starts, or a new nice-to-have gets deferred rather than built now.
+
+## Now
+
+- **Auth** — email/password sign-in, sign-out, persistent session, sign-in gate. Spec done (`_specs/auth.md`), plan pending.
+
+## Next
+
+- **Gift Tracking** — Recipient + Gift CRUD, single-user. Spec + draft feature doc done (`_specs/gift-tracking.md`), plan blocked until Auth lands (its composables need a real signed-in user to build against).
+
+## Later (not yet specced)
+
+Roughly the order from `BRIEF.md`'s original discovery, still the right shape:
+
+- **Ideas** — gift idea lists per recipient, auto-converting to a Gift when purchased.
+- **Multi-user sharing** — Groups/collaborators, so a tracking context can be shared rather than solely owned; the RLS design this unlocks.
+- **Wishlist** — per-user wishlists, cross-user "mark as purchased," public share links + directory.
+- **Budget** — per-recipient budget assigned/spent per year, joint-gift allocation splits.
+- **Wrapping-day status view** — a fast bulk-update view for marking gifts Wrapped during a wrapping session.
+- **Year rollover** — the explicit "Start New Year" action (archive prior year, clear stale purchased wishlist items).
+
+## Parking Lot
+
+Nice-to-haves raised during spec work, deliberately deferred — small enough not to need their own roadmap phase, but worth not forgetting:
+
+- In-app "forgot password" flow (Auth) — handled manually via the Supabase dashboard for now.
+- Recipient deletion (Gift Tracking) — no acceptance criteria required it yet.
+- Real year-switching/archive view for past years (Gift Tracking) — first increment hardcodes "current year" to the system clock; the full version is the Year Rollover item above.

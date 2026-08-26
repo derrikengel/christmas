@@ -21,7 +21,7 @@ No router, state management library, or UI component library has been chosen yet
 
 ```
 npm install
-cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
 npm run dev
 npm run build
 npm run test        # run once

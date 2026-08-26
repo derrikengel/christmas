@@ -18,7 +18,7 @@ You review **only the code explicitly provided in the diff**. You do not analyze
 
 ### 1. Secrets & Security Exposure
 - Hardcoded API keys, passwords, tokens, connection strings
-- Any Supabase `service_role` key referenced from client code or a `VITE_`-prefixed env var — **everything prefixed `VITE_` ships to the browser.** Only the anon key belongs there; the anon key being public is fine *because* RLS is what actually protects data, not the key's secrecy. Flag any use of the service role key outside of a trusted server context (there isn't one in this app yet — flag it as a design question if it appears).
+- Any Supabase **secret** key (or the legacy `service_role` key) referenced from client code or a `VITE_`-prefixed env var — **everything prefixed `VITE_` ships to the browser.** Only the **publishable** key (formerly called the "anon" key) belongs there; it being public is fine *because* RLS is what actually protects data, not the key's secrecy. Flag any use of the secret/service_role key outside of a trusted server context (there isn't one in this app yet — flag it as a design question if it appears).
 - `.env` committed instead of `.env.example`, or a real credential appearing in any committed file
 - Sensitive data logged to console
 

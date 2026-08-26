@@ -16,6 +16,6 @@ Requires Node 24.12.0 (see `.nvmrc` — run `nvm use` if using nvm).
 
 ```
 npm install
-cp .env.example .env   # fill in your Supabase project URL + anon key
+cp .env.example .env   # fill in your Supabase project URL + publishable key
 npm run dev
 ```

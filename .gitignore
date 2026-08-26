@@ -13,6 +13,9 @@ dist-ssr
 *.local
 .env
 
+# Playwright MCP session artifacts (screenshots/snapshots from agent-driven browser checks)
+.playwright-mcp/
+
 # Personal planning notes, not for version control
 overview.md
 

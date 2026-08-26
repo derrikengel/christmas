@@ -63,7 +63,7 @@ The step heading contains a ready-to-use prompt you can paste into a new chat.
   - Clicking the submit button twice quickly while a request is in flight only triggers one sign-in attempt (check the network tab, or add a temporary `console.log` and remove it before finishing).
   - Reloading the page while signed in keeps you signed in (no form shown).
   - Clicking "Sign out" returns you to the sign-in form.
-  - **Prerequisite**: this requires a real Supabase project with `.env` filled in (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and at least one Auth user created via the Supabase dashboard to sign in as.
+  - **Prerequisite**: this requires a real Supabase project with `.env` filled in (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) and at least one Auth user created via the Supabase dashboard to sign in as.
 
 ---
 

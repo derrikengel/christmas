@@ -6,11 +6,11 @@ Update this file whenever a capability ships, starts, or a new nice-to-have gets
 
 ## Now
 
-- **Auth** — email/password sign-in, sign-out, persistent session, sign-in gate. Spec done (`_specs/auth.md`), plan pending.
+- **Gift Tracking** — Recipient + Gift CRUD, single-user. Spec + draft feature doc done (`_specs/gift-tracking.md`), plan ready to start now that Auth has shipped.
 
-## Next
+## Shipped
 
-- **Gift Tracking** — Recipient + Gift CRUD, single-user. Spec + draft feature doc done (`_specs/gift-tracking.md`), plan blocked until Auth lands (its composables need a real signed-in user to build against).
+- **Auth** — email/password sign-in, sign-out, persistent session, sign-in gate. Done 2026-08-26 (`_features/auth.md`).
 
 ## Later (not yet specced)
 

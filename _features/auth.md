@@ -1,7 +1,5 @@
 # Feature: Auth
 
-> **Draft** — These scenarios have not yet been verified against an implementation. They will be refined during planning and verified after implementation.
-
 A household member signs in with an email and password to use the app; signing out or being unauthenticated shows a sign-in screen instead of any app content. There is no self-serve signup — accounts are created directly by Derrik via the Supabase dashboard.
 
 **Source spec**: `_specs/auth.md`
@@ -11,7 +9,7 @@ A household member signs in with an email and password to use the app; signing o
 
 ## Increments
 
-- [ ] Email/password sign-in, sign-out, persistent session, sign-in gate (spec: `_specs/auth.md`, no plan yet)
+- [x] 2026-08-26 — Email/password sign-in, sign-out, persistent session, sign-in gate (spec: `_specs/auth.md`, plan: `_plans/auth.md`)
 - [ ] In-app "forgot password" flow (no spec yet — deferred; handled manually via the Supabase dashboard for now)
 
 ---
@@ -68,6 +66,29 @@ Scenario: Reloading the page while signed in
   Then Derrik still sees the app's main content without needing to sign in again
 ```
 
+### Rule: Focus moves predictably as the sign-in/sign-out view changes
+
+```scenario
+Scenario: Focus lands on the email field when the sign-in screen appears
+  Given Derrik is not signed in
+  When the sign-in screen loads
+  Then focus is on the email input
+```
+
+```scenario
+Scenario: Focus moves to the main heading after signing in
+  Given Derrik is on the sign-in screen
+  When Derrik signs in successfully
+  Then focus moves to the app's main content heading
+```
+
+```scenario
+Scenario: Focus returns to the email field after signing out
+  Given Derrik is signed in
+  When Derrik signs out
+  Then focus moves to the email input on the sign-in screen
+```
+
 ---
 
 ## Edge Cases
@@ -89,14 +110,20 @@ Scenario: Double-submitting the sign-in form
 |----------|-----------|--------|
 | Visiting the app while signed out | — | Not covered |
 | Signing in with correct credentials | — | Not covered |
-| Signing in with an incorrect password | — | Not covered |
-| Signing in with an unknown email | — | Not covered |
-| Signing out | — | Not covered |
-| Reloading the page while signed in | — | Not covered |
-| Double-submitting the sign-in form | — | Not covered |
+| Signing in with an incorrect password | `tests/composables/useAuth.test.js:L53` | Covered |
+| Signing in with an unknown email | `tests/composables/useAuth.test.js:L53` | Covered |
+| Signing out | `tests/composables/useAuth.test.js:L90` | Covered |
+| Reloading the page while signed in | `tests/composables/useAuth.test.js:L122` | Covered |
+| Double-submitting the sign-in form | `tests/composables/useAuth.test.js:L68` | Covered |
+| Focus lands on the email field when the sign-in screen appears | — | Not covered |
+| Focus moves to the main heading after signing in | — | Not covered |
+| Focus returns to the email field after signing out | — | Not covered |
 
 ---
 
 ## Revision Notes
 
 - 2026-08-26: Draft scenarios from initial spec
+- 2026-08-26: Verified against implementation (`src/composables/useAuth.js`, `src/components/SignInForm.vue`, `src/App.vue`) and manual Playwright testing done in Step 2 of `_plans/auth.md`. Removed Draft banner. Filled in the test coverage table: the two purely visual scenarios ("Visiting the app while signed out" and "Signing in with correct credentials") have no automated test — they were verified manually only — while the remaining composable-level scenarios (error handling, sign-out, session restore, double-submit guard) map to `tests/composables/useAuth.test.js`. Added a new Rule, "Focus moves predictably as the sign-in/sign-out view changes," capturing the focus-management behavior added during Step 2's accessibility code review (this is standing, user-observable behavior per CLAUDE.md's Work Types guidance, even though it wasn't in the original spec); its three scenarios have no automated test yet (verified manually only). Marked the "Email/password sign-in..." increment shipped.
+
+  Note for follow-up (not added as scenarios in this pass, to stay within this step's scope): the composable also surfaces error messages for a few additional failure paths exercised only in `tests/composables/useAuth.test.js` — a network error during `signIn` (distinct message, not the generic "Invalid login credentials"), a failed `signOut`, and a failed initial `getSession()` on load. These are real, tested behaviors not yet represented as feature scenarios; worth adding in a future update if they're deemed worth documenting as standing behavior.

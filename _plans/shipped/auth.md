@@ -1,6 +1,6 @@
 # Plan: Auth
 
-**Spec**: `_specs/auth.md`
+**Spec**: `_specs/shipped/auth.md`
 **Branch**: `claude/feature/auth` (created by `/spec`)
 **Work type**: new-capability
 

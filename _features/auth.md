@@ -2,14 +2,14 @@
 
 A household member signs in with an email and password to use the app; signing out or being unauthenticated shows a sign-in screen instead of any app content. There is no self-serve signup — accounts are created directly by Derrik via the Supabase dashboard.
 
-**Source spec**: `_specs/auth.md`
+**Source spec**: `_specs/shipped/auth.md`
 **Last verified**: 2026-08-26
 
 ---
 
 ## Increments
 
-- [x] 2026-08-26 — Email/password sign-in, sign-out, persistent session, sign-in gate (spec: `_specs/auth.md`, plan: `_plans/auth.md`)
+- [x] 2026-08-26 — Email/password sign-in, sign-out, persistent session, sign-in gate (spec: `_specs/shipped/auth.md`, plan: `_plans/shipped/auth.md`)
 - [ ] In-app "forgot password" flow (no spec yet — deferred; handled manually via the Supabase dashboard for now)
 
 ---

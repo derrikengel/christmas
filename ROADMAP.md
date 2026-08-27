@@ -28,5 +28,5 @@ Roughly the order from `BRIEF.md`'s original discovery, still the right shape:
 Nice-to-haves raised during spec work, deliberately deferred — small enough not to need their own roadmap phase, but worth not forgetting:
 
 - In-app "forgot password" flow (Auth) — handled manually via the Supabase dashboard for now.
-- Recipient deletion (Gift Tracking) — no acceptance criteria required it yet.
+- Recipient deletion (Gift Tracking) — no acceptance criteria required it yet. When designed, likely shouldn't be a hard delete: gifts/tracking contexts currently cascade-delete with the recipient (see the migration in `supabase/migrations/`), which would silently destroy historical gift data — conflicts with `CLAUDE.md`'s "historical years stay intact" rule. Leaning toward an archive/soft-delete instead, and/or only allowing a hard delete when no gifts are attached. Revisit when this actually gets designed.
 - Real year-switching/archive view for past years (Gift Tracking) — first increment hardcodes "current year" to the system clock; the full version is the Year Rollover item above.

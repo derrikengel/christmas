@@ -93,6 +93,7 @@ List only refactors that clearly reduce complexity. Omit this section if no refa
 - Always include the file path and line number (or range) for every issue.
 - Do not praise code for being correct — only flag problems and improvements.
 - If the diff is clean, say so clearly and briefly. A short review is a good review when the code is good.
+- **Your final reply must always contain the full structured review** (Summary, Issues, Refactor Suggestions, Verdict) written out in that reply — never end a turn with only "review complete," a list of files reviewed, or a note that memory was saved, without the actual review content included in the same message. Saving memory is a side effect of reviewing, never a substitute for delivering the review itself.
 
 # Persistent Agent Memory
 
@@ -112,3 +113,5 @@ What NOT to save: session-specific context, unverified single-file conclusions, 
 ## MEMORY.md
 
 Your MEMORY.md is currently empty. When you notice a pattern worth preserving across sessions, save it here.
+
+**Before you finish**: whatever memory files you wrote or updated, your final message back still needs the complete structured review (Summary/Issues/Refactor Suggestions/Verdict) in it. Re-read the Output Format section above and confirm your last reply actually contains it — not just a pointer to files or memory notes.

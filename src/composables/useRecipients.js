@@ -2,62 +2,72 @@ import { ref } from 'vue'
 import { supabase } from '../lib/supabase.js'
 
 const recipients = ref([])
-const loading = ref(false)
-const error = ref(null)
+const fetchLoading = ref(false)
+const fetchError = ref(null)
+const createLoading = ref(false)
+const createError = ref(null)
 
 async function fetchRecipients() {
-  loading.value = true
+  fetchLoading.value = true
   try {
-    const { data, error: fetchError } = await supabase
+    const { data, error: supabaseError } = await supabase
       .from('recipients')
       .select('*')
       .order('created_at')
 
-    if (fetchError) {
-      error.value = fetchError.message
+    if (supabaseError) {
+      fetchError.value = supabaseError.message
       return
     }
 
     recipients.value = data ?? []
-    error.value = null
+    fetchError.value = null
   } catch (e) {
-    error.value = e?.message ?? 'Failed to fetch recipients'
+    fetchError.value = e?.message ?? 'Failed to fetch recipients'
   } finally {
-    loading.value = false
+    fetchLoading.value = false
   }
 }
 
 async function createRecipient(name) {
   const trimmedName = name?.trim() ?? ''
   if (!trimmedName) {
-    error.value = 'Recipient name is required'
+    createError.value = 'Recipient name is required'
     return null
   }
 
-  loading.value = true
+  createLoading.value = true
   try {
-    const { data, error: insertError } = await supabase
+    const { data, error: supabaseError } = await supabase
       .from('recipients')
       .insert({ name: trimmedName })
       .select()
       .single()
 
-    if (insertError) {
-      error.value = insertError.message
+    if (supabaseError) {
+      createError.value = supabaseError.message
       return null
     }
 
     recipients.value = [...recipients.value, data]
-    error.value = null
+    createError.value = null
     return data
   } catch (e) {
-    error.value = e?.message ?? 'Failed to create recipient'
+    createError.value = e?.message ?? 'Failed to create recipient'
     return null
   } finally {
-    loading.value = false
+    createLoading.value = false
   }
 }
 
 export function useRecipients() {
-  return { recipients, loading, error, fetchRecipients, createRecipient }
+  return {
+    recipients,
+    fetchLoading,
+    fetchError,
+    createLoading,
+    createError,
+    fetchRecipients,
+    createRecipient,
+  }
 }

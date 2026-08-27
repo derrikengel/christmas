@@ -34,17 +34,32 @@ describe('useRecipients', () => {
     expect(recipients.value).toEqual(fakeRecipients)
   })
 
-  it('sets error and leaves recipients empty when fetch fails', async () => {
+  it('sets fetchError and leaves recipients empty when fetch fails', async () => {
     const builder = createQueryBuilder({ data: null, error: { message: 'Fetch failed' } })
     mockFrom.mockReturnValue(builder)
 
     const { useRecipients } = await import('../../src/composables/useRecipients.js')
-    const { recipients, error, fetchRecipients } = useRecipients()
+    const { recipients, fetchError, fetchRecipients } = useRecipients()
 
     await fetchRecipients()
 
-    expect(error.value).toBe('Fetch failed')
+    expect(fetchError.value).toBe('Fetch failed')
     expect(recipients.value).toEqual([])
+  })
+
+  it('fetchLoading is true only during fetchRecipients, independent of createLoading', async () => {
+    const builder = createQueryBuilder({ data: [], error: null })
+    mockFrom.mockReturnValue(builder)
+
+    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { fetchLoading, createLoading, fetchRecipients } = useRecipients()
+
+    expect(fetchLoading.value).toBe(false)
+    const promise = fetchRecipients()
+    expect(fetchLoading.value).toBe(true)
+    expect(createLoading.value).toBe(false)
+    await promise
+    expect(fetchLoading.value).toBe(false)
   })
 
   it('createRecipient inserts only { name } and appends the returned row on success', async () => {
@@ -63,28 +78,28 @@ describe('useRecipients', () => {
     expect(recipients.value).toEqual([newRecipient])
   })
 
-  it('createRecipient sets error and returns null on failure without throwing', async () => {
+  it('createRecipient sets createError and returns null on failure without throwing', async () => {
     const builder = createQueryBuilder({ data: null, error: { message: 'Insert failed' } })
     mockFrom.mockReturnValue(builder)
 
     const { useRecipients } = await import('../../src/composables/useRecipients.js')
-    const { recipients, error, createRecipient } = useRecipients()
+    const { recipients, createError, createRecipient } = useRecipients()
 
     const result = await createRecipient('Sue')
 
-    expect(error.value).toBe('Insert failed')
+    expect(createError.value).toBe('Insert failed')
     expect(result).toBe(null)
     expect(recipients.value).toEqual([])
   })
 
   it('createRecipient rejects an empty or whitespace-only name without calling supabase', async () => {
     const { useRecipients } = await import('../../src/composables/useRecipients.js')
-    const { error, createRecipient } = useRecipients()
+    const { createError, createRecipient } = useRecipients()
 
     const result = await createRecipient('   ')
 
     expect(result).toBe(null)
-    expect(error.value).toBe('Recipient name is required')
+    expect(createError.value).toBe('Recipient name is required')
     expect(mockFrom).not.toHaveBeenCalled()
   })
 })

@@ -99,6 +99,7 @@ Return a structured accessibility report in Markdown with the following format:
 - **Do not under-report.** Do not skip a genuine defect because a fix seems complex.
 - **Prioritize impact.** Lead the report with Critical and Major findings.
 - If the diff contains no accessibility issues, say so clearly and briefly confirm which areas were checked.
+- **Your final reply must always contain the full structured review** (Summary, Findings, Findings Detail, No Issues Found) written out in that reply — never end a turn with only "review complete," a list of files reviewed, or a note that memory was saved, without the actual review content included in the same message. Saving memory is a side effect of reviewing, never a substitute for delivering the review itself.
 
 # Persistent Agent Memory
 
@@ -118,3 +119,5 @@ What NOT to save: session-specific context, unverified single-file conclusions, 
 ## MEMORY.md
 
 Your MEMORY.md is currently empty. When you notice a pattern worth preserving across sessions, save it here.
+
+**Before you finish**: whatever memory files you wrote or updated, your final message back still needs the complete structured review (Summary/Findings/Findings Detail/No Issues Found) in it. Re-read the Output Format section above and confirm your last reply actually contains it — not just a pointer to files or memory notes.

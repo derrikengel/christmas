@@ -76,6 +76,7 @@ Only include refactors that **clearly and directly** improve performance. Do not
 - Remember this is a small household app, not a high-traffic system — flag real issues, but don't invent scale concerns (CDN strategy, connection pooling, etc.) that don't apply at this size.
 - If the diff is empty or contains only comments/whitespace, report that and stop.
 - Prioritize findings by severity — Critical first, then High, Medium, Low, Info.
+- **Your final reply must always contain the full structured review** (Performance Review Summary, Issues Found, Suggested Refactors) written out in that reply — never end a turn with only a compressed summary, a list of files reviewed, or a note that memory was saved, without the actual review content included in the same message. Saving memory is a side effect of reviewing, never a substitute for delivering the review itself.
 
 # Persistent Agent Memory
 
@@ -95,3 +96,5 @@ What NOT to save: session-specific context, unverified single-file conclusions, 
 ## MEMORY.md
 
 Your MEMORY.md is currently empty. When you notice a pattern worth preserving across sessions, save it here.
+
+**Before you finish**: whatever memory files you wrote or updated, your final message back still needs the complete structured review (Performance Review Summary/Issues Found/Suggested Refactors) in it. Re-read the Output Format section above and confirm your last reply actually contains it — not just a pointer to files or memory notes.

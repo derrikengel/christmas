@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { supabase } from '../lib/supabase.js'
 import { useTrackingContexts } from './useTrackingContexts.js'
+import { allocationsWithinTolerance } from '../lib/giftAllocations.js'
 
 export function useGifts(recipientId) {
   const rawGifts = ref([])
@@ -33,6 +34,56 @@ export function useGifts(recipientId) {
     return { id, error: contextError }
   }
 
+  // Resolves a tracking_context_id for every entry in giftRecipients (via the existing
+  // per-recipient lookup, run in parallel) so gift_recipients rows can be built. Returns
+  // { rows, error } — rows is null when any lookup failed, with error set to the first message.
+  async function resolveGiftRecipientRows(giftId, giftRecipients) {
+    const contextResults = await Promise.all(
+      giftRecipients.map((r) => getContextIdForRecipient(r.recipientId)),
+    )
+
+    const failed = contextResults.find((r) => r.error)
+    if (failed) {
+      return { rows: null, error: failed.error }
+    }
+
+    const rows = giftRecipients.map((r, i) => ({
+      gift_id: giftId,
+      tracking_context_id: contextResults[i].id,
+      allocation: r.allocation,
+    }))
+
+    return { rows, error: null }
+  }
+
+  function validateGiftRecipients(giftRecipients, cost) {
+    if (!giftRecipients || giftRecipients.length === 0) {
+      return 'A gift must have at least one recipient'
+    }
+
+    if (!allocationsWithinTolerance(giftRecipients.map((r) => r.allocation), cost)) {
+      return "Recipient allocations must add up to the gift's cost"
+    }
+
+    return null
+  }
+
+  // Builds the { recipients, ownEntry, result } shape shared by addGift/updateGift's success
+  // path — `ownEntry` is this instance's own entry in giftRecipients (or undefined if this
+  // instance's recipient was removed from/never part of the gift), and `result` always carries
+  // an `allocation` key (null when there's no ownEntry) so callers get a consistent shape.
+  function assembleGiftResult(gift, giftRecipients) {
+    const recipients = giftRecipients.map((r) => ({ id: r.recipientId, allocation: r.allocation }))
+    const ownEntry = giftRecipients.find((r) => r.recipientId === recipientId)
+    const result = {
+      ...gift,
+      allocation: ownEntry ? ownEntry.allocation : null,
+      recipients,
+    }
+
+    return { ownEntry, result }
+  }
+
   async function fetchGifts() {
     fetchLoading.value = true
     try {
@@ -43,20 +94,58 @@ export function useGifts(recipientId) {
         return
       }
 
-      // "current year" per CLAUDE.md's Year model — this slice hardcodes it to the
-      // system clock; real year-switching is a later increment (see ROADMAP.md).
-      const { data, error: supabaseError } = await supabase
-        .from('gifts')
-        .select('*')
-        .eq('tracking_context_id', contextId)
-        .eq('year', new Date().getFullYear())
+      // "current year" per CLAUDE.md's Year model — this slice hardcodes it to the system
+      // clock; real year-switching is a later increment (see ROADMAP.md). Filtered in the
+      // query itself (via the !inner embed) rather than client-side, so a household's growing
+      // multi-year gift history is never fetched in full on every call.
+      const currentYear = new Date().getFullYear()
 
-      if (supabaseError) {
-        fetchError.value = supabaseError.message
+      const { data: ownRows, error: ownError } = await supabase
+        .from('gift_recipients')
+        .select('allocation, gift:gifts!inner(*)')
+        .eq('tracking_context_id', contextId)
+        .eq('gift.year', currentYear)
+
+      if (ownError) {
+        fetchError.value = ownError.message
         return
       }
 
-      rawGifts.value = data ?? []
+      const rows = ownRows ?? []
+      const giftIds = rows.map((row) => row.gift.id)
+
+      let recipientsByGiftId = {}
+
+      if (giftIds.length > 0) {
+        const { data: sharedRows, error: sharedError } = await supabase
+          .from('gift_recipients')
+          .select(
+            'gift_id, allocation, tracking_context:tracking_contexts(recipient:recipients(id, name))',
+          )
+          .in('gift_id', giftIds)
+
+        if (sharedError) {
+          fetchError.value = sharedError.message
+          return
+        }
+
+        recipientsByGiftId = (sharedRows ?? []).reduce((acc, row) => {
+          const recipient = row.tracking_context?.recipient
+          if (!recipient) {
+            return acc
+          }
+          const list = acc[row.gift_id] ?? []
+          list.push({ id: recipient.id, name: recipient.name, allocation: row.allocation })
+          acc[row.gift_id] = list
+          return acc
+        }, {})
+      }
+
+      rawGifts.value = rows.map((row) => ({
+        ...row.gift,
+        allocation: row.allocation,
+        recipients: recipientsByGiftId[row.gift.id] ?? [],
+      }))
       fetchError.value = null
     } catch (e) {
       fetchError.value = e?.message ?? 'Failed to fetch gifts'
@@ -65,30 +154,55 @@ export function useGifts(recipientId) {
     }
   }
 
-  async function addGift(fields) {
+  async function addGift(fields, giftRecipients) {
     addLoading.value = true
     try {
-      const { id: contextId, error: contextError } = await resolveContextId()
-
-      if (contextError) {
-        addError.value = contextError
+      const validationError = validateGiftRecipients(giftRecipients, fields.cost)
+      if (validationError) {
+        addError.value = validationError
         return null
       }
 
-      const { data, error: supabaseError } = await supabase
+      const { data: gift, error: giftError } = await supabase
         .from('gifts')
-        .insert({ ...fields, tracking_context_id: contextId })
+        .insert(fields)
         .select()
         .single()
 
-      if (supabaseError) {
-        addError.value = supabaseError.message
+      if (giftError) {
+        addError.value = giftError.message
         return null
       }
 
-      rawGifts.value = [...rawGifts.value, data]
+      const { rows, error: contextError } = await resolveGiftRecipientRows(gift.id, giftRecipients)
+
+      if (contextError) {
+        addError.value = contextError
+        // Best-effort cleanup: the gift row was created but has no recipients linked to it and
+        // never will (context resolution failed) — remove it rather than leave it as permanent,
+        // invisible garbage (every list query goes through gift_recipients).
+        await supabase.from('gifts').delete().eq('id', gift.id)
+        return null
+      }
+
+      const { error: linkError } = await supabase.from('gift_recipients').insert(rows)
+
+      if (linkError) {
+        addError.value = linkError.message
+        // Same best-effort cleanup as above — the gift_recipients insert failed, so this gift
+        // would otherwise be orphaned with no recipients.
+        await supabase.from('gifts').delete().eq('id', gift.id)
+        return null
+      }
+
+      const { ownEntry, result: giftWithRecipients } = assembleGiftResult(gift, giftRecipients)
+
+      if (ownEntry) {
+        rawGifts.value = [...rawGifts.value, giftWithRecipients]
+      }
+
       addError.value = null
-      return data
+      return giftWithRecipients
     } catch (e) {
       addError.value = e?.message ?? 'Failed to add gift'
       return null
@@ -97,24 +211,82 @@ export function useGifts(recipientId) {
     }
   }
 
-  async function updateGift(id, fields) {
+  async function updateGift(id, fields, giftRecipients) {
     updateLoading.value = true
     try {
-      const { data, error: supabaseError } = await supabase
+      const cachedCost = rawGifts.value.find((g) => g.id === id)?.cost
+      const effectiveCost = fields.cost !== undefined ? fields.cost : cachedCost
+
+      const validationError = validateGiftRecipients(giftRecipients, effectiveCost)
+      if (validationError) {
+        updateError.value = validationError
+        return null
+      }
+
+      const { data: gift, error: giftError } = await supabase
         .from('gifts')
         .update(fields)
         .eq('id', id)
         .select()
         .single()
 
-      if (supabaseError) {
-        updateError.value = supabaseError.message
+      if (giftError) {
+        updateError.value = giftError.message
         return null
       }
 
-      rawGifts.value = rawGifts.value.map((gift) => (gift.id === id ? data : gift))
+      // Snapshot the current recipient set before replacing it, so a failure partway through
+      // the replace can restore it instead of leaving the gift linked to nobody.
+      const { data: previousRows, error: previousRowsError } = await supabase
+        .from('gift_recipients')
+        .select('gift_id, tracking_context_id, allocation')
+        .eq('gift_id', id)
+
+      if (previousRowsError) {
+        updateError.value = previousRowsError.message
+        return null
+      }
+
+      const { error: deleteError } = await supabase
+        .from('gift_recipients')
+        .delete()
+        .eq('gift_id', id)
+
+      if (deleteError) {
+        updateError.value = deleteError.message
+        return null
+      }
+
+      const { rows, error: contextError } = await resolveGiftRecipientRows(id, giftRecipients)
+
+      if (contextError) {
+        updateError.value = contextError
+        if (previousRows && previousRows.length > 0) {
+          await supabase.from('gift_recipients').insert(previousRows)
+        }
+        return null
+      }
+
+      const { error: linkError } = await supabase.from('gift_recipients').insert(rows)
+
+      if (linkError) {
+        updateError.value = linkError.message
+        if (previousRows && previousRows.length > 0) {
+          await supabase.from('gift_recipients').insert(previousRows)
+        }
+        return null
+      }
+
+      const { ownEntry, result } = assembleGiftResult(gift, giftRecipients)
+
+      if (ownEntry) {
+        rawGifts.value = rawGifts.value.map((g) => (g.id === id ? result : g))
+      } else {
+        rawGifts.value = rawGifts.value.filter((g) => g.id !== id)
+      }
+
       updateError.value = null
-      return data
+      return result
     } catch (e) {
       updateError.value = e?.message ?? 'Failed to update gift'
       return null

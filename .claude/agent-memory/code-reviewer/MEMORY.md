@@ -4,3 +4,4 @@
 - [RLS single-owner gap](rls_single_owner_gap.md) — first schema (recipients/tracking_contexts/gifts) has no collaborator support despite "owning group" comment; verify future sharing migrations actually update RLS on all three tables.
 - [Composable singleton state bleed](composable_singleton_state_bleed.md) — useRecipients.js shares one loading/error ref across all callers; check for cross-component UI contamination when multiple consumers mount together.
 - [Per-operation error split copy-paste](per_operation_error_split_copypaste.md) — when splitting shared error refs into per-op ones, trace each function's if(error)/catch branches for mismatched ref names, and confirm each loading flag is actually wired to UI.
+- [Multi-table write partial failure](multitable_write_partial_failure.md) — sequential insert/delete-then-insert across two tables (no transaction) can orphan or unlink rows on partial failure; flag as HIGH, suggest RPC.

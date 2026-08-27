@@ -11,6 +11,7 @@ export function createQueryBuilder(result) {
     update: vi.fn(() => builder),
     delete: vi.fn(() => builder),
     eq: vi.fn(() => builder),
+    in: vi.fn(() => builder),
     order: vi.fn(() => builder),
     single: vi.fn(() => builder),
     then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),

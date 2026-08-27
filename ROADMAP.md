@@ -6,11 +6,12 @@ Update this file whenever a capability ships, starts, or a new nice-to-have gets
 
 ## Now
 
-- **Gift Tracking** — Recipient + Gift CRUD, single-user. Spec + draft feature doc done (`_specs/gift-tracking.md`), plan ready to start now that Auth has shipped.
+_Nothing in flight right now._
 
 ## Shipped
 
 - **Auth** — email/password sign-in, sign-out, persistent session, sign-in gate. Done 2026-08-26 (`_features/auth.md`).
+- **Gift Tracking** — Recipient + Gift CRUD, single-user. Done 2026-08-27 (`_features/gift-tracking.md`).
 
 ## Later (not yet specced)
 

@@ -1,17 +1,15 @@
 # Feature: Gift Tracking
 
-> **Draft** — These scenarios have not yet been verified against an implementation. They will be refined during planning and verified after implementation.
-
 A household member can add a Recipient to buy gifts for, and track the Gifts being purchased for them — name, cost, retailer, and a status that reveals status-specific details (a shipment tracking link once shipped, a storage location once received) or moves it into a separate returns view (once marked for return). This is the foundational capability the rest of gift tracking builds on.
 
-**Source spec**: `_specs/gift-tracking.md`
-**Last verified**: 2026-08-26
+**Source spec**: `_specs/shipped/gift-tracking.md`
+**Last verified**: 2026-08-27
 
 ---
 
 ## Increments
 
-- [ ] Recipient + basic Gift CRUD, single-user only (spec: `_specs/gift-tracking.md`, no plan yet)
+- [x] 2026-08-27 — Recipient + basic Gift CRUD, single-user only (spec: `_specs/shipped/gift-tracking.md`, plan: `_plans/shipped/gift-tracking.md`)
 - [ ] Recipient deletion (no spec yet — deferred deliberately; no acceptance criteria in the first increment required it)
 - [ ] Real year-switching / archive view for past years (no spec yet — first increment hardcodes "current year" to the system clock)
 
@@ -122,16 +120,16 @@ Scenario: Status reverted from Received back to Shipped
 
 | Scenario | Test File | Status |
 |----------|-----------|--------|
-| Creating a new recipient | — | Not covered |
+| Creating a new recipient | `tests/composables/useRecipients.test.js:L65` | Covered |
 | Adding a gift with just a name | — | Not covered |
 | Adding a gift with full details | — | Not covered |
-| Rejecting a negative cost | — | Not covered |
+| Rejecting a negative cost | `tests/composables/useGifts.test.js:L85` | Covered |
 | A cost of $0 is allowed | — | Not covered |
 | Marking a gift as Shipped reveals the tracking link field | — | Not covered |
 | Marking a gift as Received reveals the storage location field | — | Not covered |
-| Marking a gift as Return moves it out of the main list | — | Not covered |
-| Editing a gift's cost | — | Not covered |
-| Deleting a gift | — | Not covered |
+| Marking a gift as Return moves it out of the main list | `tests/composables/useGifts.test.js:L25` | Covered |
+| Editing a gift's cost | `tests/composables/useGifts.test.js:L141` | Covered |
+| Deleting a gift | `tests/composables/useGifts.test.js:L162` | Covered |
 | Status reverted from Received back to Shipped | — | Not covered |
 
 ---
@@ -140,3 +138,4 @@ Scenario: Status reverted from Received back to Shipped
 
 - 2026-08-26: Draft scenarios from initial spec
 - 2026-08-26: Removed "tracking context" from all user-facing scenario language (schema/architecture term only, per `CLAUDE.md`); added cost validation (non-negative, $0 allowed) and Return-status separate-view behavior; moved Recipient deletion and year-switching out of Open Questions into Increments as deferred parking-lot items
+- 2026-08-27: Verified against implementation (`src/composables/useRecipients.js`, `src/composables/useTrackingContexts.js`, `src/composables/useGifts.js`, `src/components/RecipientList.vue`, `src/components/RecipientForm.vue`, `src/components/GiftsPanel.vue`, `src/components/GiftList.vue`, `src/components/GiftForm.vue`, `src/App.vue`) and manual testing (including live RLS isolation checks with two real Supabase accounts) done in Steps 4–5 of `_plans/shipped/gift-tracking.md`. Removed the Draft banner. Filled in the test coverage table: the composable-level scenarios — recipient creation (`useRecipients.test.js`'s `createRecipient` append-on-success test), negative-cost rejection (the `gifts_cost_check` constraint-error test in `useGifts.test.js`), Return-status separation (`useGifts.test.js`'s mixed-status split test), and edit/delete (`useGifts.test.js`'s `updateGift`/`deleteGift` tests) — are covered. The purely visual scenarios have no automated test yet (this repo has no component/DOM test setup — see `CLAUDE.md`'s Testing conventions) and are marked "Not covered" honestly, even though each was verified manually: adding a gift with just a name or with full details (list-appearance and cost/store display are `GiftList.vue`-rendered), the $0-cost case specifically (no test asserts a `cost: 0` gift is accepted and displayed, only that negative cost is rejected), the Shipped/Received conditional-field reveals (`GiftForm.vue`'s status-driven `v-if`s), and the status-revert data-preservation edge case (`GiftForm.vue`'s persisted `shipmentTrackingLink`/`storageLocation` refs). No scenario was found to contradict the implementation; no new standing behavior was discovered that needed a new scenario. Moved the source spec/plan references to their shipped locations (`_specs/shipped/gift-tracking.md`, `_plans/shipped/gift-tracking.md`) and marked the first increment shipped.

@@ -1,18 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-function createQueryBuilder(result) {
-  const builder = {
-    select: vi.fn(() => builder),
-    insert: vi.fn(() => builder),
-    update: vi.fn(() => builder),
-    delete: vi.fn(() => builder),
-    eq: vi.fn(() => builder),
-    order: vi.fn(() => builder),
-    single: vi.fn(() => builder),
-    then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),
-  }
-  return builder
-}
+import { createQueryBuilder } from '../helpers/supabaseQueryBuilder.js'
 
 const mockFrom = vi.fn()
 

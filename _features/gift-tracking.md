@@ -1,8 +1,8 @@
 # Feature: Gift Tracking
 
-A household member can add a Recipient to buy gifts for, and track the Gifts being purchased for them — name, cost, retailer, and a status that reveals status-specific details (a shipment tracking link once shipped, a storage location once received) or moves it into a separate returns view (once marked for return). This is the foundational capability the rest of gift tracking builds on.
+A household member can add a Recipient to buy gifts for, and track the Gifts being purchased for them — name, cost, retailer, and a status that reveals status-specific details (a shipment tracking link once shipped, a storage location once received) or moves it into a separate returns view (once marked for return). A single gift can also apply to more than one recipient at once — a joint gift — with each recipient carrying their own cost allocation, not necessarily an even split. This is the foundational capability the rest of gift tracking builds on.
 
-**Source spec**: `_specs/shipped/gift-tracking.md`
+**Source spec**: `_specs/shipped/gift-tracking.md`, `_specs/shipped/gift-recipient-split.md`
 **Last verified**: 2026-08-27
 
 ---
@@ -10,6 +10,7 @@ A household member can add a Recipient to buy gifts for, and track the Gifts bei
 ## Increments
 
 - [x] 2026-08-27 — Recipient + basic Gift CRUD, single-user only (spec: `_specs/shipped/gift-tracking.md`, plan: `_plans/shipped/gift-tracking.md`)
+- [x] 2026-08-27 — A single gift can apply to multiple of a household member's own recipients at once, each with their own cost allocation (spec: `_specs/shipped/gift-recipient-split.md`, plan: `_plans/shipped/gift-recipient-split.md`)
 - [ ] Recipient deletion (no spec yet — deferred deliberately; no acceptance criteria in the first increment required it)
 - [ ] Real year-switching / archive view for past years (no spec yet — first increment hardcodes "current year" to the system clock)
 
@@ -100,6 +101,77 @@ Scenario: Deleting a gift
   Then "Cookbook" no longer appears in Mary's gift list
 ```
 
+### Rule: A household member can select multiple recipients when adding a gift
+
+```scenario
+Scenario: Adding a gift for two recipients
+  Given Derrik has recipients "Mary" and "John"
+  When Derrik adds a gift "Weekend Getaway" with cost $200 for both Mary and John
+  Then "Weekend Getaway" appears in Mary's gift list showing a $100 allocation and a shared-gift indicator
+  And "Weekend Getaway" appears in John's gift list showing a $100 allocation and a shared-gift indicator
+```
+
+```scenario
+Scenario: Selecting multiple recipients before a cost is known
+  Given Derrik is adding a gift "Mystery Gift" for "Mary" and "John" with no cost entered
+  When Derrik saves the gift
+  Then "Mystery Gift" appears in both Mary's and John's gift lists with no allocation shown, each marked with a shared-gift indicator
+```
+
+### Rule: A multi-recipient gift's cost allocation defaults to an even split and is editable
+
+```scenario
+Scenario: Splitting a cost that doesn't divide evenly
+  Given Derrik has recipients "Mary", "John", and "Sue"
+  When Derrik adds a gift "Escape Room" with cost $100 for Mary, John, and Sue
+  Then Mary's, John's, and Sue's allocations are each $33.33
+  And "Escape Room" still shows its total cost as exactly $100
+```
+
+```scenario
+Scenario: Adjusting an uneven split
+  Given Derrik is adding a gift "Anniversary Dinner" with cost $150 for "John" and "Sue"
+  When Derrik changes John's allocation to $100 and Sue's allocation to $50
+  Then the gift saves showing John's allocation as $100 and Sue's allocation as $50
+```
+
+### Rule: A gift cannot be saved unless its recipients' allocations sum to its total cost
+
+```scenario
+Scenario: Rejecting allocations that don't add up
+  Given Derrik is adding a gift "Anniversary Dinner" with cost $150 for "John" and "Sue"
+  When Derrik sets John's allocation to $100 and Sue's allocation to $40
+  Then the app rejects the save and shows that the allocations must total $150
+```
+
+### Rule: A household member can edit an existing gift's recipients
+
+```scenario
+Scenario: Adding a recipient to an existing single-recipient gift
+  Given Derrik has a gift "Weekend Getaway" for "Mary" only, allocated the full $200
+  When Derrik edits the gift to also include "John"
+  Then Mary's allocation becomes $100 and John's allocation becomes $100
+  And "Weekend Getaway" now appears in John's gift list too
+```
+
+```scenario
+Scenario: Removing a recipient redistributes their allocation
+  Given Derrik has a gift "Weekend Getaway" for "Mary", "John", and "Sue", each allocated $100 of a $300 total
+  When Derrik removes "Sue" from the gift
+  Then Mary's allocation becomes $150 and John's allocation becomes $150
+  And "Weekend Getaway" no longer appears in Sue's gift list
+```
+
+### Rule: A joint gift shows a shared-gift indicator and each recipient's own allocation, not the full cost
+
+```scenario
+Scenario: Viewing a joint gift from each of its recipients' own lists
+  Given "Weekend Getaway" is a $200 gift shared between "Mary" and "John", each allocated $100
+  When Mary views her gift list
+  Then "Weekend Getaway" shows a $100 allocation and an indicator that it's also for John
+  And when John views his gift list, "Weekend Getaway" shows a $100 allocation and an indicator that it's also for Mary
+```
+
 ---
 
 ## Edge Cases
@@ -112,6 +184,24 @@ Scenario: Status reverted from Received back to Shipped
   When Derrik changes the status back to "Shipped"
   Then the storage location field is hidden
   And the value "hall closet" is not lost if Derrik sets the status back to "Received"
+```
+
+### Rule: A cost that doesn't divide evenly drops leftover cents from the per-recipient allocations, not the gift's total cost
+
+```scenario
+Scenario: Allowing a rounding-driven near-miss
+  Given Derrik is adding a gift "Escape Room" with cost $10 for "Mary", "John", and "Sue"
+  When Derrik leaves the auto-split allocations of $3.33, $3.33, and $3.33 unchanged, which sum to $9.99
+  Then the app accepts the save even though the allocations are a penny short of the $10 total
+```
+
+### Rule: A gift always retains at least one recipient
+
+```scenario
+Scenario: Blocking removal of the last recipient
+  Given Derrik has a gift "Cookbook" for "Mary" only
+  When Derrik tries to remove "Mary" without adding another recipient
+  Then the app blocks the removal and the gift keeps "Mary" as its recipient
 ```
 
 ---
@@ -131,6 +221,16 @@ Scenario: Status reverted from Received back to Shipped
 | Editing a gift's cost | `tests/composables/useGifts.test.js:L141` | Covered |
 | Deleting a gift | `tests/composables/useGifts.test.js:L162` | Covered |
 | Status reverted from Received back to Shipped | — | Not covered |
+| Adding a gift for two recipients | `tests/composables/useGifts.test.js:L258` (insert + bulk-insert allocations) | Covered |
+| Selecting multiple recipients before a cost is known | — | Not covered |
+| Splitting a cost that doesn't divide evenly | `tests/lib/giftAllocations.test.js:L9` | Covered |
+| Adjusting an uneven split | — | Not covered |
+| Rejecting allocations that don't add up | `tests/composables/useGifts.test.js:L244` (addGift), `tests/composables/useGifts.test.js:L486` (updateGift) | Covered |
+| Adding a recipient to an existing single-recipient gift | — | Not covered |
+| Removing a recipient redistributes their allocation | — | Not covered |
+| Viewing a joint gift from each of its recipients' own lists | `tests/composables/useGifts.test.js:L97` (fetchGifts returns every co-recipient with their own allocation) | Covered |
+| Allowing a rounding-driven near-miss | `tests/lib/giftAllocations.test.js:L35` | Covered |
+| Blocking removal of the last recipient | — | Not covered |
 
 ---
 
@@ -139,3 +239,4 @@ Scenario: Status reverted from Received back to Shipped
 - 2026-08-26: Draft scenarios from initial spec
 - 2026-08-26: Removed "tracking context" from all user-facing scenario language (schema/architecture term only, per `CLAUDE.md`); added cost validation (non-negative, $0 allowed) and Return-status separate-view behavior; moved Recipient deletion and year-switching out of Open Questions into Increments as deferred parking-lot items
 - 2026-08-27: Verified against implementation (`src/composables/useRecipients.js`, `src/composables/useTrackingContexts.js`, `src/composables/useGifts.js`, `src/components/RecipientList.vue`, `src/components/RecipientForm.vue`, `src/components/GiftsPanel.vue`, `src/components/GiftList.vue`, `src/components/GiftForm.vue`, `src/App.vue`) and manual testing (including live RLS isolation checks with two real Supabase accounts) done in Steps 4–5 of `_plans/shipped/gift-tracking.md`. Removed the Draft banner. Filled in the test coverage table: the composable-level scenarios — recipient creation (`useRecipients.test.js`'s `createRecipient` append-on-success test), negative-cost rejection (the `gifts_cost_check` constraint-error test in `useGifts.test.js`), Return-status separation (`useGifts.test.js`'s mixed-status split test), and edit/delete (`useGifts.test.js`'s `updateGift`/`deleteGift` tests) — are covered. The purely visual scenarios have no automated test yet (this repo has no component/DOM test setup — see `CLAUDE.md`'s Testing conventions) and are marked "Not covered" honestly, even though each was verified manually: adding a gift with just a name or with full details (list-appearance and cost/store display are `GiftList.vue`-rendered), the $0-cost case specifically (no test asserts a `cost: 0` gift is accepted and displayed, only that negative cost is rejected), the Shipped/Received conditional-field reveals (`GiftForm.vue`'s status-driven `v-if`s), and the status-revert data-preservation edge case (`GiftForm.vue`'s persisted `shipmentTrackingLink`/`storageLocation` refs). No scenario was found to contradict the implementation; no new standing behavior was discovered that needed a new scenario. Moved the source spec/plan references to their shipped locations (`_specs/shipped/gift-tracking.md`, `_plans/shipped/gift-tracking.md`) and marked the first increment shipped.
+- 2026-08-27: Folded in the gift-recipient-split increment (`_specs/shipped/gift-recipient-split.md`, `_plans/shipped/gift-recipient-split.md`) — a single gift can now apply to multiple of a household member's own recipients at once, each with an independently editable cost allocation. Added scenarios for: selecting multiple recipients when adding a gift (with and without a cost set), the default even split and its per-recipient editability, the sum-must-equal-cost validation, editing an existing gift's recipients (add/remove, verified against `_specs/shipped/gift-recipient-split.md`'s scenarios rather than invented fresh), and the shared-gift indicator with each recipient seeing only their own allocation. Added the rounding-tolerance and last-recipient-can't-be-removed rules to Edge Cases, per the plan's instruction to keep them there rather than in the main Behaviors set. Verified against `src/lib/giftAllocations.js`, `src/composables/useGifts.js`, `src/components/GiftForm.vue`, `src/components/GiftList.vue`, and `src/components/GiftsPanel.vue`, plus `tests/lib/giftAllocations.test.js` and `tests/composables/useGifts.test.js`. Test coverage: the allocation math (`evenSplit`, `allocationsWithinTolerance`) and the sum-validation rejection path (both `addGift` and `updateGift`) are covered at the composable/lib level; fetching a joint gift with every co-recipient's own allocation is covered (`fetchGifts` test asserting the full `recipients` array). Marked "Not covered," honestly: selecting recipients with no cost set (no composable test exercises a null-cost multi-recipient add/update, only the lower-level `allocationsWithinTolerance(_, null) === true` case), manually adjusting an allocation to an uneven-but-valid split, and anything that is fundamentally a UI/interaction behavior with no DOM test harness in this repo — the checkbox picker, the allocation inputs appearing/disappearing, the shared-gift indicator rendering, re-splitting on add/remove of a recipient (the re-split math itself lives in `GiftForm.vue`'s watcher, not the composable — the composable tests only confirm it persists whatever recipient set/allocations it's handed), and the last-recipient-removal block. All of these were manually verified live against the real Supabase project per Step 4's validation checklist, including the two-account RLS isolation check, but have no automated test. No existing (pre-this-increment) scenario needed to change, since none of them asserted a gift has exactly one recipient as a rule (the single-recipient examples throughout the original doc are simply the common case, not an assumed constraint) — none were removed or reworded.

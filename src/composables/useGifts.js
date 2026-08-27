@@ -4,8 +4,14 @@ import { useTrackingContexts } from './useTrackingContexts.js'
 
 export function useGifts(recipientId) {
   const rawGifts = ref([])
-  const loading = ref(false)
-  const error = ref(null)
+  const fetchLoading = ref(false)
+  const fetchError = ref(null)
+  const addLoading = ref(false)
+  const addError = ref(null)
+  const updateLoading = ref(false)
+  const updateError = ref(null)
+  const deleteLoading = ref(false)
+  const deleteError = ref(null)
   let cachedContextId = null
 
   const gifts = computed(() => rawGifts.value.filter((gift) => gift.status !== 'Return'))
@@ -28,113 +34,128 @@ export function useGifts(recipientId) {
   }
 
   async function fetchGifts() {
-    loading.value = true
+    fetchLoading.value = true
     try {
       const { id: contextId, error: contextError } = await resolveContextId()
 
       if (contextError) {
-        error.value = contextError
+        fetchError.value = contextError
         return
       }
 
       // "current year" per CLAUDE.md's Year model — this slice hardcodes it to the
       // system clock; real year-switching is a later increment (see ROADMAP.md).
-      const { data, error: fetchError } = await supabase
+      const { data, error: supabaseError } = await supabase
         .from('gifts')
         .select('*')
         .eq('tracking_context_id', contextId)
         .eq('year', new Date().getFullYear())
 
-      if (fetchError) {
-        error.value = fetchError.message
+      if (supabaseError) {
+        fetchError.value = supabaseError.message
         return
       }
 
       rawGifts.value = data ?? []
-      error.value = null
+      fetchError.value = null
     } catch (e) {
-      error.value = e?.message ?? 'Failed to fetch gifts'
+      fetchError.value = e?.message ?? 'Failed to fetch gifts'
     } finally {
-      loading.value = false
+      fetchLoading.value = false
     }
   }
 
   async function addGift(fields) {
-    loading.value = true
+    addLoading.value = true
     try {
       const { id: contextId, error: contextError } = await resolveContextId()
 
       if (contextError) {
-        error.value = contextError
+        addError.value = contextError
         return null
       }
 
-      const { data, error: insertError } = await supabase
+      const { data, error: supabaseError } = await supabase
         .from('gifts')
         .insert({ ...fields, tracking_context_id: contextId })
         .select()
         .single()
 
-      if (insertError) {
-        error.value = insertError.message
+      if (supabaseError) {
+        addError.value = supabaseError.message
         return null
       }
 
       rawGifts.value = [...rawGifts.value, data]
-      error.value = null
+      addError.value = null
       return data
     } catch (e) {
-      error.value = e?.message ?? 'Failed to add gift'
+      addError.value = e?.message ?? 'Failed to add gift'
       return null
     } finally {
-      loading.value = false
+      addLoading.value = false
     }
   }
 
   async function updateGift(id, fields) {
-    loading.value = true
+    updateLoading.value = true
     try {
-      const { data, error: updateError } = await supabase
+      const { data, error: supabaseError } = await supabase
         .from('gifts')
         .update(fields)
         .eq('id', id)
         .select()
         .single()
 
-      if (updateError) {
-        error.value = updateError.message
+      if (supabaseError) {
+        updateError.value = supabaseError.message
         return null
       }
 
       rawGifts.value = rawGifts.value.map((gift) => (gift.id === id ? data : gift))
-      error.value = null
+      updateError.value = null
       return data
     } catch (e) {
-      error.value = e?.message ?? 'Failed to update gift'
+      updateError.value = e?.message ?? 'Failed to update gift'
       return null
     } finally {
-      loading.value = false
+      updateLoading.value = false
     }
   }
 
   async function deleteGift(id) {
-    loading.value = true
+    deleteLoading.value = true
     try {
-      const { error: deleteError } = await supabase.from('gifts').delete().eq('id', id)
+      const { error: supabaseError } = await supabase.from('gifts').delete().eq('id', id)
 
-      if (deleteError) {
-        error.value = deleteError.message
+      if (supabaseError) {
+        deleteError.value = supabaseError.message
         return
       }
 
       rawGifts.value = rawGifts.value.filter((gift) => gift.id !== id)
-      error.value = null
+      deleteError.value = null
     } catch (e) {
-      error.value = e?.message ?? 'Failed to delete gift'
+      deleteError.value = e?.message ?? 'Failed to delete gift'
     } finally {
-      loading.value = false
+      deleteLoading.value = false
     }
   }
 
-  return { gifts, returnedGifts, loading, error, fetchGifts, addGift, updateGift, deleteGift }
+  return {
+    gifts,
+    returnedGifts,
+    fetchLoading,
+    fetchError,
+    addLoading,
+    addError,
+    updateLoading,
+    updateError,
+    deleteLoading,
+    deleteError,
+    fetchGifts,
+    addGift,
+    updateGift,
+    deleteGift,
+  }
 }

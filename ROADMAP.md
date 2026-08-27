@@ -22,6 +22,7 @@ Roughly the order from `BRIEF.md`'s original discovery, still the right shape:
 - **Budget** — per-recipient budget assigned/spent per year, joint-gift allocation splits.
 - **Wrapping-day status view** — a fast bulk-update view for marking gifts Wrapped during a wrapping session.
 - **Year rollover** — the explicit "Start New Year" action (archive prior year, clear stale purchased wishlist items).
+- **Dashboard / home view** — the signed-in landing page should be a snapshot of useful information (budget remaining, gifts in flight, recipients needing attention, etc.), not a list of links to other views. Not yet designed — content depends on Budget/Ideas/Wishlist existing to have something to summarize — but flagged now because it's essential before going live; see `UX.md`'s Guiding Principles and Open Questions for early notes. Currently `App.vue` just renders the recipient list as a placeholder home screen.
 
 ## Parking Lot
 

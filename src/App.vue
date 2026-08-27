@@ -1,23 +1,42 @@
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useAuth } from './composables/useAuth.js'
+import { useRecipients } from './composables/useRecipients.js'
 import SignInForm from './components/SignInForm.vue'
 import RecipientList from './components/RecipientList.vue'
 import RecipientForm from './components/RecipientForm.vue'
+import GiftsPanel from './components/GiftsPanel.vue'
 
 const { user, signOut } = useAuth()
+const { recipients } = useRecipients()
 
 const headingRef = ref(null)
+const recipientsHeadingRef = ref(null)
 const selectedRecipientId = ref(null)
+
+const selectedRecipientName = computed(
+  () => recipients.value.find((recipient) => recipient.id === selectedRecipientId.value)?.name ?? '',
+)
 
 function handleSelectRecipient(id) {
   selectedRecipientId.value = id
+}
+
+function handleBackToRecipients() {
+  selectedRecipientId.value = null
 }
 
 watch(user, async (loggedIn) => {
   if (loggedIn) {
     await nextTick()
     headingRef.value?.focus()
+  }
+})
+
+watch(selectedRecipientId, async (id) => {
+  if (!id) {
+    await nextTick()
+    recipientsHeadingRef.value?.focus()
   }
 })
 
@@ -47,8 +66,21 @@ function handleSignOut() {
         </button>
       </div>
 
-      <section class="space-y-3">
-        <h2 class="text-lg font-medium">Recipients</h2>
+      <GiftsPanel
+        v-if="selectedRecipientId"
+        :key="selectedRecipientId"
+        :recipient-id="selectedRecipientId"
+        :recipient-name="selectedRecipientName"
+        @back="handleBackToRecipients"
+      />
+      <section v-else class="space-y-3">
+        <h2
+          ref="recipientsHeadingRef"
+          tabindex="-1"
+          class="text-lg font-medium rounded focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 focus:outline-none"
+        >
+          Recipients
+        </h2>
         <RecipientList @select="handleSelectRecipient" />
         <RecipientForm />
       </section>

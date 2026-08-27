@@ -96,14 +96,46 @@ describe('useGifts', () => {
     })
 
     const { useGifts } = await import('../../src/composables/useGifts.js')
-    const { error, addGift } = useGifts(RECIPIENT_ID)
+    const { addError, addGift } = useGifts(RECIPIENT_ID)
 
     const result = await addGift({ name: 'Bad Gift', cost: -5 })
 
     expect(result).toBe(null)
-    expect(error.value).toBe(
+    expect(addError.value).toBe(
       'new row for relation "gifts" violates check constraint "gifts_cost_check"',
     )
+  })
+
+  it('a failed addGift does not set fetchError, and a stale addError does not bleed into a later fetchGifts', async () => {
+    const contextBuilder = mockContextLookup()
+    const insertBuilder = createQueryBuilder({
+      data: null,
+      error: { message: 'new row for relation "gifts" violates check constraint "gifts_cost_check"' },
+    })
+    const giftsBuilder = createQueryBuilder({ data: [], error: null })
+
+    mockFrom.mockImplementation((table) => {
+      if (table === 'tracking_contexts') return contextBuilder
+      if (table === 'gifts') return insertBuilder
+      throw new Error(`Unexpected table: ${table}`)
+    })
+
+    const { useGifts } = await import('../../src/composables/useGifts.js')
+    const { fetchError, addError, fetchGifts, addGift } = useGifts(RECIPIENT_ID)
+
+    await addGift({ name: 'Bad Gift', cost: -5 })
+    expect(addError.value).toBeTruthy()
+    expect(fetchError.value).toBe(null)
+
+    mockFrom.mockImplementation((table) => {
+      if (table === 'tracking_contexts') return contextBuilder
+      if (table === 'gifts') return giftsBuilder
+      throw new Error(`Unexpected table: ${table}`)
+    })
+
+    await fetchGifts()
+    expect(fetchError.value).toBe(null)
+    // addError is a separate concern and is allowed to remain set independently of fetch succeeding
   })
 
   it('updateGift calls update scoped by eq("id", ...)', async () => {

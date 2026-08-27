@@ -262,12 +262,19 @@ describe('useGifts', () => {
       })
       const contextBuilderA = createQueryBuilder({ data: { id: CONTEXT_ID }, error: null })
       const contextBuilderB = createQueryBuilder({ data: { id: OTHER_CONTEXT_ID }, error: null })
+      const namesBuilder = createQueryBuilder({
+        data: [
+          { id: CONTEXT_ID, recipient: { id: RECIPIENT_ID, name: 'Alice' } },
+          { id: OTHER_CONTEXT_ID, recipient: { id: OTHER_RECIPIENT_ID, name: 'Bob' } },
+        ],
+        error: null,
+      })
       const linkBuilder = createQueryBuilder({ data: null, error: null })
 
       mockFrom.mockImplementation(
         routeFrom({
           gifts: insertBuilder,
-          tracking_contexts: [contextBuilderA, contextBuilderB],
+          tracking_contexts: [contextBuilderA, contextBuilderB, namesBuilder],
           gift_recipients: linkBuilder,
         }),
       )
@@ -286,6 +293,7 @@ describe('useGifts', () => {
         { gift_id: 'g-new', tracking_context_id: CONTEXT_ID, allocation: 30 },
         { gift_id: 'g-new', tracking_context_id: OTHER_CONTEXT_ID, allocation: 70 },
       ])
+      expect(namesBuilder.in).toHaveBeenCalledWith('id', [CONTEXT_ID, OTHER_CONTEXT_ID])
       expect(addError.value).toBe(null)
       expect(result).toEqual({
         id: 'g-new',
@@ -293,10 +301,55 @@ describe('useGifts', () => {
         cost: 100,
         allocation: 30,
         recipients: [
-          { id: RECIPIENT_ID, allocation: 30 },
-          { id: OTHER_RECIPIENT_ID, allocation: 70 },
+          { id: RECIPIENT_ID, name: 'Alice', allocation: 30 },
+          { id: OTHER_RECIPIENT_ID, name: 'Bob', allocation: 70 },
         ],
       })
+    })
+
+    it('degrades to null recipient names (and warns) when the name lookup fails, without failing the add', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const insertBuilder = createQueryBuilder({
+        data: { id: 'g-new', name: 'Bike', cost: 100 },
+        error: null,
+      })
+      const contextBuilder = createQueryBuilder({ data: { id: CONTEXT_ID }, error: null })
+      const namesBuilder = createQueryBuilder({
+        data: null,
+        error: { message: 'names lookup failed' },
+      })
+      const linkBuilder = createQueryBuilder({ data: null, error: null })
+
+      mockFrom.mockImplementation(
+        routeFrom({
+          gifts: insertBuilder,
+          tracking_contexts: [contextBuilder, namesBuilder],
+          gift_recipients: linkBuilder,
+        }),
+      )
+
+      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { addError, addGift } = useGifts(RECIPIENT_ID)
+
+      const result = await addGift(
+        { name: 'Bike', cost: 100 },
+        [{ recipientId: RECIPIENT_ID, allocation: 100 }],
+      )
+
+      expect(addError.value).toBe(null)
+      expect(result).toEqual({
+        id: 'g-new',
+        name: 'Bike',
+        cost: 100,
+        allocation: 100,
+        recipients: [{ id: RECIPIENT_ID, name: null, allocation: 100 }],
+      })
+      expect(warnSpy).toHaveBeenCalledWith(
+        'Failed to resolve recipient names:',
+        'names lookup failed',
+      )
+
+      warnSpy.mockRestore()
     })
 
     it('does not append the new gift to rawGifts when this instance\'s own recipient is not among giftRecipients', async () => {
@@ -305,12 +358,16 @@ describe('useGifts', () => {
         error: null,
       })
       const contextBuilder = createQueryBuilder({ data: { id: OTHER_CONTEXT_ID }, error: null })
+      const namesBuilder = createQueryBuilder({
+        data: [{ id: OTHER_CONTEXT_ID, recipient: { id: OTHER_RECIPIENT_ID, name: 'Bob' } }],
+        error: null,
+      })
       const linkBuilder = createQueryBuilder({ data: null, error: null })
 
       mockFrom.mockImplementation(
         routeFrom({
           gifts: insertBuilder,
-          tracking_contexts: [contextBuilder],
+          tracking_contexts: [contextBuilder, namesBuilder],
           gift_recipients: linkBuilder,
         }),
       )
@@ -453,12 +510,16 @@ describe('useGifts', () => {
       const deleteBuilder = createQueryBuilder({ data: null, error: null })
       const contextBuilder = createQueryBuilder({ data: { id: CONTEXT_ID }, error: null })
       const insertBuilder = createQueryBuilder({ data: null, error: null })
+      const namesBuilder = createQueryBuilder({
+        data: [{ id: CONTEXT_ID, recipient: { id: RECIPIENT_ID, name: 'Alice' } }],
+        error: null,
+      })
 
       mockFrom.mockImplementation(
         routeFrom({
           gifts: updateBuilder,
           gift_recipients: [previousRowsBuilder, deleteBuilder, insertBuilder],
-          tracking_contexts: [contextBuilder],
+          tracking_contexts: [contextBuilder, namesBuilder],
         }),
       )
 
@@ -489,7 +550,7 @@ describe('useGifts', () => {
         cost: 20,
         status: 'Purchased',
         allocation: 20,
-        recipients: [{ id: RECIPIENT_ID, allocation: 20 }],
+        recipients: [{ id: RECIPIENT_ID, name: 'Alice', allocation: 20 }],
       })
     })
 
@@ -665,12 +726,16 @@ describe('useGifts', () => {
       const deleteBuilder = createQueryBuilder({ data: null, error: null })
       const contextBuilder = createQueryBuilder({ data: { id: OTHER_CONTEXT_ID }, error: null })
       const insertBuilder = createQueryBuilder({ data: null, error: null })
+      const namesBuilder = createQueryBuilder({
+        data: [{ id: OTHER_CONTEXT_ID, recipient: { id: OTHER_RECIPIENT_ID, name: 'Bob' } }],
+        error: null,
+      })
 
       mockFrom.mockImplementation(
         routeFrom({
           gifts: updateBuilder,
           gift_recipients: [previousRowsBuilder, deleteBuilder, insertBuilder],
-          tracking_contexts: [contextBuilder],
+          tracking_contexts: [contextBuilder, namesBuilder],
         }),
       )
 

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import { useGifts } from '../composables/useGifts.js'
+import { useRecipients } from '../composables/useRecipients.js'
 import GiftList from './GiftList.vue'
 import GiftForm from './GiftForm.vue'
 
@@ -34,10 +35,16 @@ const {
   deleteGift,
 } = useGifts(props.recipientId)
 
+const { recipients, fetchRecipients } = useRecipients()
+
 const headingRef = ref(null)
 
 onMounted(async () => {
   fetchGifts()
+  // useRecipients() is a singleton usually already populated by RecipientList.vue before this
+  // panel can be reached — fetch explicitly anyway so the recipient picker doesn't silently
+  // render empty if that mount-order assumption ever changes (e.g. a future deep link).
+  fetchRecipients()
   await nextTick()
   headingRef.value?.focus()
 })
@@ -76,11 +83,20 @@ function handleBack() {
       :delete-loading="deleteLoading"
       :update-gift="updateGift"
       :delete-gift="deleteGift"
+      :recipients="recipients"
+      :current-recipient-id="recipientId"
     />
 
     <section class="space-y-3">
       <h3 class="text-sm font-medium text-neutral-700">Add a gift</h3>
-      <GiftForm :add-gift="addGift" :update-gift="null" :loading="addLoading" :error="addError" />
+      <GiftForm
+        :add-gift="addGift"
+        :update-gift="null"
+        :loading="addLoading"
+        :error="addError"
+        :recipients="recipients"
+        :current-recipient-id="recipientId"
+      />
     </section>
   </div>
 </template>

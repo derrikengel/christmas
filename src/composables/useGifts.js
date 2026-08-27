@@ -68,12 +68,50 @@ export function useGifts(recipientId) {
     return null
   }
 
+  // Resolves recipient display names for a set of tracking_context_ids. A failed lookup logs a
+  // warning and returns an empty map rather than throwing — callers degrade to a null name
+  // (e.g. no shared-gift badge) instead of failing the whole add/update over a display detail.
+  async function resolveRecipientNamesByContextId(contextIds) {
+    const { data, error } = await supabase
+      .from('tracking_contexts')
+      .select('id, recipient:recipients(id, name)')
+      .in('id', contextIds)
+
+    if (error) {
+      console.warn('Failed to resolve recipient names:', error.message)
+      return {}
+    }
+
+    return (data ?? []).reduce((acc, row) => {
+      if (row.recipient) {
+        acc[row.id] = row.recipient.name
+      }
+      return acc
+    }, {})
+  }
+
+  // Looks up each recipient's display name via their tracking_context_id (already resolved by
+  // resolveGiftRecipientRows), so a freshly added/updated gift's `recipients` matches
+  // fetchGifts()'s { id, name, allocation } shape immediately, rather than showing a blank name
+  // in the UI (e.g. the shared-gift indicator) until the next fetch.
+  async function attachRecipientNames(giftRecipients, rows) {
+    const nameByContextId = await resolveRecipientNamesByContextId(
+      rows.map((r) => r.tracking_context_id),
+    )
+
+    return giftRecipients.map((r, i) => ({
+      id: r.recipientId,
+      name: nameByContextId[rows[i].tracking_context_id] ?? null,
+      allocation: r.allocation,
+    }))
+  }
+
   // Builds the { recipients, ownEntry, result } shape shared by addGift/updateGift's success
   // path — `ownEntry` is this instance's own entry in giftRecipients (or undefined if this
   // instance's recipient was removed from/never part of the gift), and `result` always carries
   // an `allocation` key (null when there's no ownEntry) so callers get a consistent shape.
-  function assembleGiftResult(gift, giftRecipients) {
-    const recipients = giftRecipients.map((r) => ({ id: r.recipientId, allocation: r.allocation }))
+  async function assembleGiftResult(gift, giftRecipients, rows) {
+    const recipients = await attachRecipientNames(giftRecipients, rows)
     const ownEntry = giftRecipients.find((r) => r.recipientId === recipientId)
     const result = {
       ...gift,
@@ -195,7 +233,11 @@ export function useGifts(recipientId) {
         return null
       }
 
-      const { ownEntry, result: giftWithRecipients } = assembleGiftResult(gift, giftRecipients)
+      const { ownEntry, result: giftWithRecipients } = await assembleGiftResult(
+        gift,
+        giftRecipients,
+        rows,
+      )
 
       if (ownEntry) {
         rawGifts.value = [...rawGifts.value, giftWithRecipients]
@@ -277,7 +319,7 @@ export function useGifts(recipientId) {
         return null
       }
 
-      const { ownEntry, result } = assembleGiftResult(gift, giftRecipients)
+      const { ownEntry, result } = await assembleGiftResult(gift, giftRecipients, rows)
 
       if (ownEntry) {
         rawGifts.value = rawGifts.value.map((g) => (g.id === id ? result : g))

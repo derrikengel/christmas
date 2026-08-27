@@ -19,3 +19,5 @@ Two perf gaps in that first implementation, worth checking for in any composable
 **How to apply:** When reviewing a new `use<Entity>.js` composable that follows this tracking-context-lookup pattern, check for (1) a year filter on year-scoped entities and (2) context-id caching before flagging fresh instances of the same two issues.
 
 Related: [[composables_useauth]] for the module-level-singleton caching pattern already used elsewhere in this codebase (could be a model for caching contextId too, if hoisted appropriately).
+
+**Good precedent to check future writes against (~2026-08-27, `attachRecipientNames`):** when a write path needs to resolve display data (e.g. recipient names) for multiple related rows after an insert, the codebase correctly batches with a single `.in('id', [...])` query rather than looping per row — see `useGifts.js`'s `attachRecipientNames`, called after `addGift`/`updateGift` to resolve names for all of a gift's `gift_recipients` rows in one round trip. Hold future multi-row post-write lookups to this same batching bar.

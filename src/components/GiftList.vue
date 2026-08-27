@@ -39,6 +39,14 @@ const props = defineProps({
     type: Function,
     required: true,
   },
+  recipients: {
+    type: Array,
+    default: () => [],
+  },
+  currentRecipientId: {
+    type: String,
+    default: null,
+  },
 })
 
 const editingId = ref(null)
@@ -84,6 +92,13 @@ async function handleDelete(id, name) {
 function formatCost(cost) {
   return cost === null || cost === undefined ? '' : `$${Number(cost).toFixed(2)}`
 }
+
+function otherRecipientNames(gift) {
+  return (gift.recipients ?? [])
+    .filter((recipient) => recipient.id !== props.currentRecipientId && recipient.name)
+    .map((recipient) => recipient.name)
+    .join(', ')
+}
 </script>
 
 <template>
@@ -105,13 +120,23 @@ function formatCost(cost) {
             :update-gift="updateGift"
             :loading="updateLoading"
             :error="updateError"
+            :recipients="recipients"
+            :current-recipient-id="currentRecipientId"
             @done="stopEdit(gift.id)"
           />
         </template>
         <template v-else>
           <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="font-medium">{{ gift.name }}</p>
+              <p class="font-medium">
+                {{ gift.name }}
+                <span
+                  v-if="gift.recipients && gift.recipients.length > 1 && otherRecipientNames(gift)"
+                  class="ml-1 inline-block text-xs font-normal text-blue-700 bg-blue-50 rounded px-1.5 py-0.5 align-middle"
+                >
+                  Also for {{ otherRecipientNames(gift) }}
+                </span>
+              </p>
               <p class="text-sm text-neutral-600">
                 <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
                 <span v-if="gift.store">{{ gift.store }} · </span>

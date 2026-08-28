@@ -1,9 +1,14 @@
-import { supabase } from '../lib/supabase.js'
+import { supabase } from '../lib/supabase'
+
+export interface TrackingContextLookupResult {
+  id: string | null
+  error: string | null
+}
 
 // Internal plumbing only — "Tracking Context" is schema/architecture vocabulary
 // (see CLAUDE.md). Nothing in src/components/ should import this directly;
-// only data-access composables (useGifts.js, future Idea/Budget composables) should.
-async function getContextIdForRecipient(recipientId) {
+// only data-access composables (useGifts.ts, future Idea/Budget composables) should.
+async function getContextIdForRecipient(recipientId: string): Promise<TrackingContextLookupResult> {
   try {
     // .single() assumes exactly one tracking context per recipient, true today because
     // this schema increment is single-owner only (see the migration's own comment). Once
@@ -20,8 +25,8 @@ async function getContextIdForRecipient(recipientId) {
     }
 
     return { id: data.id, error: null }
-  } catch (e) {
-    return { id: null, error: e?.message ?? 'Failed to look up tracking context' }
+  } catch (e: unknown) {
+    return { id: null, error: e instanceof Error ? e.message : 'Failed to look up tracking context' }
   }
 }
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 
 const mockAuth = {
   getSession: vi.fn(),
@@ -7,14 +8,14 @@ const mockAuth = {
   signOut: vi.fn(),
 }
 
-vi.mock('../../src/lib/supabase.js', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   supabase: {
     auth: mockAuth,
   },
 }))
 
 describe('useAuth', () => {
-  let authStateCallback
+  let authStateCallback: (event: AuthChangeEvent, session: Session | null) => void
 
   beforeEach(() => {
     vi.resetModules()
@@ -24,7 +25,7 @@ describe('useAuth', () => {
     mockAuth.signOut.mockReset()
 
     mockAuth.getSession.mockResolvedValue({ data: { session: null } })
-    mockAuth.onAuthStateChange.mockImplementation((callback) => {
+    mockAuth.onAuthStateChange.mockImplementation((callback: typeof authStateCallback) => {
       authStateCallback = callback
       return { data: { subscription: { unsubscribe: vi.fn() } } }
     })
@@ -32,7 +33,7 @@ describe('useAuth', () => {
   })
 
   it('clears error on successful sign in, and user is updated via onAuthStateChange', async () => {
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { user, error, signIn } = useAuth()
 
     mockAuth.signInWithPassword.mockResolvedValue({
@@ -45,13 +46,13 @@ describe('useAuth', () => {
     expect(error.value).toBe(null)
 
     const fakeUser = { id: '123', email: 'a@example.com' }
-    authStateCallback('SIGNED_IN', { user: fakeUser })
+    authStateCallback('SIGNED_IN', { user: fakeUser } as unknown as Session)
 
     expect(user.value).toEqual(fakeUser)
   })
 
   it('sets error message on failed sign in and does not change user', async () => {
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { user, error, signIn } = useAuth()
 
     mockAuth.signInWithPassword.mockResolvedValue({
@@ -66,10 +67,10 @@ describe('useAuth', () => {
   })
 
   it('does not call signInWithPassword again while a sign-in is already loading', async () => {
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { loading, signIn } = useAuth()
 
-    let resolveSignIn
+    let resolveSignIn: (value: { data: { user: null }; error: null }) => void
     mockAuth.signInWithPassword.mockReturnValue(
       new Promise((resolve) => {
         resolveSignIn = resolve
@@ -83,12 +84,12 @@ describe('useAuth', () => {
 
     expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(1)
 
-    resolveSignIn({ data: { user: null }, error: null })
+    resolveSignIn!({ data: { user: null }, error: null })
     await firstCall
   })
 
   it('signOut calls supabase.auth.signOut', async () => {
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { signOut } = useAuth()
 
     await signOut()
@@ -99,7 +100,7 @@ describe('useAuth', () => {
   it('sets error when signOut fails', async () => {
     mockAuth.signOut.mockResolvedValue({ error: { message: 'Network error' } })
 
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { error, signOut } = useAuth()
 
     await signOut()
@@ -110,7 +111,7 @@ describe('useAuth', () => {
   it('sets error when signIn throws instead of resolving with an error', async () => {
     mockAuth.signInWithPassword.mockRejectedValue(new Error('Network down'))
 
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { error, loading, signIn } = useAuth()
 
     await signIn('a@example.com', 'password123')
@@ -123,7 +124,7 @@ describe('useAuth', () => {
     const fakeUser = { id: '456', email: 'b@example.com' }
     mockAuth.getSession.mockResolvedValue({ data: { session: { user: fakeUser } }, error: null })
 
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { user } = useAuth()
 
     await vi.waitFor(() => {
@@ -134,7 +135,7 @@ describe('useAuth', () => {
   it('sets error when the initial getSession() call fails', async () => {
     mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: { message: 'Corrupted session' } })
 
-    const { useAuth } = await import('../../src/composables/useAuth.js')
+    const { useAuth } = await import('../../src/composables/useAuth')
     const { error } = useAuth()
 
     await vi.waitFor(() => {

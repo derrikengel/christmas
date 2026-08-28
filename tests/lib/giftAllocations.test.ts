@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { evenSplit, allocationsWithinTolerance } from '../../src/lib/giftAllocations.js'
+import { evenSplit, allocationsWithinTolerance } from '../../src/lib/giftAllocations'
 
 describe('evenSplit', () => {
   it('splits a cost that divides evenly', () => {

@@ -1,22 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
-import { useGifts } from '../composables/useGifts.js'
-import { useRecipients } from '../composables/useRecipients.js'
+import { useGifts } from '../composables/useGifts'
+import { useRecipients } from '../composables/useRecipients'
 import GiftList from './GiftList.vue'
 import GiftForm from './GiftForm.vue'
 
-const props = defineProps({
-  recipientId: {
-    type: String,
-    required: true,
+const props = withDefaults(
+  defineProps<{
+    recipientId: string
+    recipientName?: string
+  }>(),
+  {
+    recipientName: '',
   },
-  recipientName: {
-    type: String,
-    default: '',
-  },
-})
+)
 
-const emit = defineEmits(['back'])
+const emit = defineEmits<{
+  back: []
+}>()
 
 const {
   gifts,
@@ -37,7 +38,7 @@ const {
 
 const { recipients, fetchRecipients } = useRecipients()
 
-const headingRef = ref(null)
+const headingRef = ref<HTMLElement | null>(null)
 
 onMounted(async () => {
   fetchGifts()

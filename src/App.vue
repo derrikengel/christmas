@@ -1,7 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
-import { useAuth } from './composables/useAuth.js'
-import { useRecipients } from './composables/useRecipients.js'
+import { useAuth } from './composables/useAuth'
+import { useRecipients } from './composables/useRecipients'
 import SignInForm from './components/SignInForm.vue'
 import RecipientList from './components/RecipientList.vue'
 import RecipientForm from './components/RecipientForm.vue'
@@ -10,15 +10,15 @@ import GiftsPanel from './components/GiftsPanel.vue'
 const { user, signOut } = useAuth()
 const { recipients } = useRecipients()
 
-const headingRef = ref(null)
-const recipientsHeadingRef = ref(null)
-const selectedRecipientId = ref(null)
+const headingRef = ref<HTMLElement | null>(null)
+const recipientsHeadingRef = ref<HTMLElement | null>(null)
+const selectedRecipientId = ref<string | null>(null)
 
 const selectedRecipientName = computed(
   () => recipients.value.find((recipient) => recipient.id === selectedRecipientId.value)?.name ?? '',
 )
 
-function handleSelectRecipient(id) {
+function handleSelectRecipient(id: string) {
   selectedRecipientId.value = id
 }
 

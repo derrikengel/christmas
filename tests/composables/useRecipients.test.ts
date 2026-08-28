@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createQueryBuilder } from '../helpers/supabaseQueryBuilder.js'
+import { createQueryBuilder } from '../helpers/supabaseQueryBuilder'
 
 const mockFrom = vi.fn()
 
-vi.mock('../../src/lib/supabase.js', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   supabase: {
-    from: (...args) => mockFrom(...args),
+    from: (...args: unknown[]) => mockFrom(...args),
   },
 }))
 
@@ -23,7 +23,7 @@ describe('useRecipients', () => {
     const builder = createQueryBuilder({ data: fakeRecipients, error: null })
     mockFrom.mockReturnValue(builder)
 
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { recipients, fetchRecipients } = useRecipients()
 
     await fetchRecipients()
@@ -38,7 +38,7 @@ describe('useRecipients', () => {
     const builder = createQueryBuilder({ data: null, error: { message: 'Fetch failed' } })
     mockFrom.mockReturnValue(builder)
 
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { recipients, fetchError, fetchRecipients } = useRecipients()
 
     await fetchRecipients()
@@ -51,7 +51,7 @@ describe('useRecipients', () => {
     const builder = createQueryBuilder({ data: [], error: null })
     mockFrom.mockReturnValue(builder)
 
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { fetchLoading, createLoading, fetchRecipients } = useRecipients()
 
     expect(fetchLoading.value).toBe(false)
@@ -67,7 +67,7 @@ describe('useRecipients', () => {
     const builder = createQueryBuilder({ data: newRecipient, error: null })
     mockFrom.mockReturnValue(builder)
 
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { recipients, createRecipient } = useRecipients()
 
     const result = await createRecipient('Sue')
@@ -82,7 +82,7 @@ describe('useRecipients', () => {
     const builder = createQueryBuilder({ data: null, error: { message: 'Insert failed' } })
     mockFrom.mockReturnValue(builder)
 
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { recipients, createError, createRecipient } = useRecipients()
 
     const result = await createRecipient('Sue')
@@ -93,7 +93,7 @@ describe('useRecipients', () => {
   })
 
   it('createRecipient rejects an empty or whitespace-only name without calling supabase', async () => {
-    const { useRecipients } = await import('../../src/composables/useRecipients.js')
+    const { useRecipients } = await import('../../src/composables/useRecipients')
     const { createError, createRecipient } = useRecipients()
 
     const result = await createRecipient('   ')

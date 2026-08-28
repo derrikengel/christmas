@@ -1,8 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted } from 'vue'
-import { useRecipients } from '../composables/useRecipients.js'
+import { useRecipients } from '../composables/useRecipients'
 
-const emit = defineEmits(['select'])
+const emit = defineEmits<{
+  select: [id: string]
+}>()
 
 const { recipients, fetchLoading, fetchError, fetchRecipients } = useRecipients()
 

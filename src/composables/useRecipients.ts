@@ -1,11 +1,16 @@
 import { ref } from 'vue'
-import { supabase } from '../lib/supabase.js'
+import { supabase } from '../lib/supabase'
 
-const recipients = ref([])
+export interface Recipient {
+  id: string
+  name: string
+}
+
+const recipients = ref<Recipient[]>([])
 const fetchLoading = ref(false)
-const fetchError = ref(null)
+const fetchError = ref<string | null>(null)
 const createLoading = ref(false)
-const createError = ref(null)
+const createError = ref<string | null>(null)
 
 async function fetchRecipients() {
   fetchLoading.value = true
@@ -22,14 +27,14 @@ async function fetchRecipients() {
 
     recipients.value = data ?? []
     fetchError.value = null
-  } catch (e) {
-    fetchError.value = e?.message ?? 'Failed to fetch recipients'
+  } catch (e: unknown) {
+    fetchError.value = e instanceof Error ? e.message : 'Failed to fetch recipients'
   } finally {
     fetchLoading.value = false
   }
 }
 
-async function createRecipient(name) {
+async function createRecipient(name: string): Promise<Recipient | null> {
   const trimmedName = name?.trim() ?? ''
   if (!trimmedName) {
     createError.value = 'Recipient name is required'
@@ -52,8 +57,8 @@ async function createRecipient(name) {
     recipients.value = [...recipients.value, data]
     createError.value = null
     return data
-  } catch (e) {
-    createError.value = e?.message ?? 'Failed to create recipient'
+  } catch (e: unknown) {
+    createError.value = e instanceof Error ? e.message : 'Failed to create recipient'
     return null
   } finally {
     createLoading.value = false

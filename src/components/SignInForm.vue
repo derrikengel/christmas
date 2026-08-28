@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useAuth } from '../composables/useAuth.js'
+import { useAuth } from '../composables/useAuth'
 
 const { signIn, loading, error } = useAuth()
 
 const email = ref('')
 const password = ref('')
-const emailInput = ref(null)
+const emailInput = ref<HTMLInputElement | null>(null)
 
 async function handleSubmit() {
   await signIn(email.value, password.value)

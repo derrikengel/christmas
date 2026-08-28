@@ -1,41 +1,36 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
-import { evenSplit, allocationsWithinTolerance } from '../lib/giftAllocations.js'
+import { evenSplit, allocationsWithinTolerance } from '../lib/giftAllocations'
+import type { Gift, GiftInsert, GiftUpdate, GiftRecipientInput } from '../composables/useGifts'
+import type { GiftStatus } from '../lib/database.types'
+import type { Recipient } from '../composables/useRecipients'
 
-const props = defineProps({
-  gift: {
-    type: Object,
-    default: null,
+const props = withDefaults(
+  defineProps<{
+    gift?: Gift | null
+    addGift?: ((fields: GiftInsert, giftRecipients: GiftRecipientInput[]) => Promise<Gift | null>) | null
+    updateGift?: ((id: string, fields: GiftUpdate, giftRecipients: GiftRecipientInput[]) => Promise<Gift | null>) | null
+    loading?: boolean
+    error?: string | null
+    recipients?: Recipient[]
+    currentRecipientId?: string | null
+  }>(),
+  {
+    gift: null,
+    addGift: null,
+    updateGift: null,
+    loading: false,
+    error: null,
+    recipients: () => [],
+    currentRecipientId: null,
   },
-  addGift: {
-    type: Function,
-    default: null,
-  },
-  updateGift: {
-    type: Function,
-    default: null,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  error: {
-    type: String,
-    default: null,
-  },
-  recipients: {
-    type: Array,
-    default: () => [],
-  },
-  currentRecipientId: {
-    type: String,
-    default: null,
-  },
-})
+)
 
-const emit = defineEmits(['done'])
+const emit = defineEmits<{
+  done: []
+}>()
 
-const statuses = [
+const statuses: GiftStatus[] = [
   'Purchased',
   'Shipped',
   'Ready for pickup',
@@ -44,7 +39,15 @@ const statuses = [
   'Return',
 ]
 
-function blankFields() {
+interface FormFields {
+  name: string
+  cost: string
+  store: string
+  product_link: string
+  status: GiftStatus
+}
+
+function blankFields(): FormFields {
   return {
     name: '',
     cost: '',
@@ -54,28 +57,28 @@ function blankFields() {
   }
 }
 
-const fields = ref(blankFields())
+const fields = ref<FormFields>(blankFields())
 // These two persist regardless of which status branch is currently rendered —
 // switching status away from Shipped/Received must not lose previously entered values.
 const shipmentTrackingLink = ref('')
 const storageLocation = ref('')
-const nameInput = ref(null)
+const nameInput = ref<HTMLInputElement | null>(null)
 // Client-side validation error (e.g. a non-numeric cost) — distinct from the `error` prop,
 // which comes from the server/composable. Shown together, but never conflated with a
 // specific field via aria-invalid/aria-describedby, since neither is attributable to one field.
-const validationError = ref(null)
+const validationError = ref<string | null>(null)
 // Blocks the last recipient checkbox from being unchecked — a gift always needs at least one.
-const recipientSelectionError = ref(null)
+const recipientSelectionError = ref<string | null>(null)
 
-const selectedRecipientIds = ref([])
+const selectedRecipientIds = ref<string[]>([])
 // Map of recipientId -> string, mirroring the string-based binding used for `fields.cost`.
-const allocations = ref({})
+const allocations = ref<Record<string, string>>({})
 
-function formatAllocation(value) {
+function formatAllocation(value: number | null | undefined) {
   return value === null || value === undefined ? '' : String(value)
 }
 
-function recipientName(id) {
+function recipientName(id: string) {
   return props.recipients.find((recipient) => recipient.id === id)?.name ?? ''
 }
 
@@ -84,7 +87,7 @@ function recipientName(id) {
 // get immediately overwritten by a fresh even split.
 let suppressAllocationReset = false
 
-async function loadFromGift(gift) {
+async function loadFromGift(gift: Gift | null | undefined) {
   suppressAllocationReset = true
 
   if (!gift) {
@@ -96,7 +99,7 @@ async function loadFromGift(gift) {
   } else {
     fields.value = {
       name: gift.name ?? '',
-      cost: gift.cost ?? '',
+      cost: gift.cost === null || gift.cost === undefined ? '' : String(gift.cost),
       store: gift.store ?? '',
       product_link: gift.product_link ?? '',
       status: gift.status ?? 'Purchased',
@@ -138,12 +141,12 @@ watch(
   },
 )
 
-function handleToggleRecipient(id, checked, event) {
+function handleToggleRecipient(id: string, checked: boolean, event?: Event) {
   if (!checked) {
     if (selectedRecipientIds.value.length <= 1) {
       recipientSelectionError.value = 'A gift must have at least one recipient.'
       if (event) {
-        event.target.checked = true
+        ;(event.target as HTMLInputElement).checked = true
       }
       return
     }
@@ -169,7 +172,7 @@ async function handleSubmit() {
     return
   }
 
-  const giftRecipients = selectedRecipientIds.value.map((id) => ({
+  const giftRecipients: GiftRecipientInput[] = selectedRecipientIds.value.map((id) => ({
     recipientId: id,
     allocation:
       rawCost === '' ? null : allocations.value[id] === '' ? NaN : Number(allocations.value[id]),
@@ -186,7 +189,7 @@ async function handleSubmit() {
     return
   }
 
-  const payload = {
+  const payload: GiftInsert = {
     name: fields.value.name.trim(),
     cost: parsedCost,
     store: fields.value.store.trim() || null,
@@ -197,14 +200,14 @@ async function handleSubmit() {
   }
 
   if (props.gift) {
-    const updated = await props.updateGift(props.gift.id, payload, giftRecipients)
+    const updated = await props.updateGift?.(props.gift.id, payload, giftRecipients)
     if (updated) {
       emit('done')
     }
     return
   }
 
-  const created = await props.addGift(payload, giftRecipients)
+  const created = await props.addGift?.(payload, giftRecipients)
   if (created) {
     fields.value = blankFields()
     shipmentTrackingLink.value = ''
@@ -270,7 +273,7 @@ defineExpose({
             type="checkbox"
             :checked="selectedRecipientIds.includes(recipient.id)"
             class="rounded border-neutral-300 focus:ring-2 focus:ring-neutral-900 focus:outline-none"
-            @change="handleToggleRecipient(recipient.id, $event.target.checked, $event)"
+            @change="handleToggleRecipient(recipient.id, ($event.target as HTMLInputElement).checked, $event)"
           />
           {{ recipient.name }}
         </label>

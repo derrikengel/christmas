@@ -1,84 +1,67 @@
-<script setup>
+<script setup lang="ts">
 import { ref, nextTick } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import GiftForm from './GiftForm.vue'
+import type { Gift, GiftRecipientInput, GiftUpdate } from '../composables/useGifts'
+import type { Recipient } from '../composables/useRecipients'
 
-const props = defineProps({
-  gifts: {
-    type: Array,
-    default: () => [],
+const props = withDefaults(
+  defineProps<{
+    gifts?: Gift[]
+    returnedGifts?: Gift[]
+    loading?: boolean
+    error?: string | null
+    updateLoading?: boolean
+    updateError?: string | null
+    deleteLoading?: boolean
+    updateGift: (id: string, fields: GiftUpdate, giftRecipients: GiftRecipientInput[]) => Promise<Gift | null>
+    deleteGift: (id: string) => Promise<void>
+    recipients?: Recipient[]
+    currentRecipientId?: string | null
+  }>(),
+  {
+    gifts: () => [],
+    returnedGifts: () => [],
+    loading: false,
+    error: null,
+    updateLoading: false,
+    updateError: null,
+    deleteLoading: false,
+    recipients: () => [],
+    currentRecipientId: null,
   },
-  returnedGifts: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  error: {
-    type: String,
-    default: null,
-  },
-  updateLoading: {
-    type: Boolean,
-    default: false,
-  },
-  updateError: {
-    type: String,
-    default: null,
-  },
-  deleteLoading: {
-    type: Boolean,
-    default: false,
-  },
-  updateGift: {
-    type: Function,
-    required: true,
-  },
-  deleteGift: {
-    type: Function,
-    required: true,
-  },
-  recipients: {
-    type: Array,
-    default: () => [],
-  },
-  currentRecipientId: {
-    type: String,
-    default: null,
-  },
-})
+)
 
-const editingId = ref(null)
-const editFormRef = ref(null)
-const editButtonRefs = ref({})
-const listRef = ref(null)
+const editingId = ref<string | null>(null)
+const editFormRef = ref<InstanceType<typeof GiftForm> | null>(null)
+const editButtonRefs = ref<Record<string, HTMLElement>>({})
+const listRef = ref<HTMLElement | null>(null)
 
-function setEditButtonRef(id, el) {
+function setEditButtonRef(id: string, el: Element | null) {
   if (el) {
-    editButtonRefs.value[id] = el
+    editButtonRefs.value[id] = el as HTMLElement
   } else {
     delete editButtonRefs.value[id]
   }
 }
 
-function setEditFormRef(el) {
-  editFormRef.value = el
+function setEditFormRef(el: Element | ComponentPublicInstance | null) {
+  editFormRef.value = el as InstanceType<typeof GiftForm> | null
 }
 
-async function startEdit(id) {
+async function startEdit(id: string) {
   editingId.value = id
   await nextTick()
   editFormRef.value?.focus()
 }
 
-async function stopEdit(id) {
+async function stopEdit(id: string) {
   editingId.value = null
   await nextTick()
   editButtonRefs.value[id]?.focus()
 }
 
-async function handleDelete(id, name) {
+async function handleDelete(id: string, name: string) {
   const confirmed = window.confirm(`Delete "${name}"?`)
   if (!confirmed) {
     return
@@ -89,11 +72,11 @@ async function handleDelete(id, name) {
   listRef.value?.focus()
 }
 
-function formatCost(cost) {
+function formatCost(cost: number | null | undefined) {
   return cost === null || cost === undefined ? '' : `$${Number(cost).toFixed(2)}`
 }
 
-function otherRecipientNames(gift) {
+function otherRecipientNames(gift: Gift) {
   return (gift.recipients ?? [])
     .filter((recipient) => recipient.id !== props.currentRecipientId && recipient.name)
     .map((recipient) => recipient.name)
@@ -145,7 +128,7 @@ function otherRecipientNames(gift) {
             </div>
             <div class="flex gap-2 shrink-0">
               <button
-                :ref="(el) => setEditButtonRef(gift.id, el)"
+                :ref="(el) => setEditButtonRef(gift.id, el as Element | null)"
                 type="button"
                 class="text-sm border border-neutral-300 rounded px-2 py-1"
                 @click="startEdit(gift.id)"

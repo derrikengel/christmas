@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createQueryBuilder } from '../helpers/supabaseQueryBuilder.js'
+import { createQueryBuilder, type QueryBuilder } from '../helpers/supabaseQueryBuilder'
 
 const mockFrom = vi.fn()
 
-vi.mock('../../src/lib/supabase.js', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   supabase: {
-    from: (...args) => mockFrom(...args),
+    from: (...args: unknown[]) => mockFrom(...args),
   },
 }))
 
@@ -22,9 +22,9 @@ function mockContextLookup(result = { data: { id: CONTEXT_ID }, error: null }) {
 // Routes supabase.from(table) calls to a queue of builders per table, so tests can assert
 // on distinct calls to the same table name (e.g. gift_recipients fetched, then re-fetched;
 // or deleted, then inserted).
-function routeFrom(map) {
-  const counters = {}
-  return (table) => {
+function routeFrom(map: Record<string, QueryBuilder<unknown> | QueryBuilder<unknown>[]>) {
+  const counters: Record<string, number> = {}
+  return (table: string) => {
     const entry = map[table]
     if (!entry) {
       throw new Error(`Unexpected table: ${table}`)
@@ -73,7 +73,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -124,7 +124,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -162,7 +162,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, returnedGifts, fetchGifts } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -197,7 +197,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -218,7 +218,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -231,7 +231,7 @@ describe('useGifts', () => {
 
   describe('addGift', () => {
     it('sets addError and makes no network call when giftRecipients is empty', async () => {
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift({ name: 'Puzzle', cost: 20 }, [])
@@ -242,7 +242,7 @@ describe('useGifts', () => {
     })
 
     it('sets addError and makes no network call when allocations do not sum to cost', async () => {
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift(
@@ -279,7 +279,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const giftRecipients = [
@@ -328,7 +328,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift(
@@ -372,7 +372,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, addGift } = useGifts(RECIPIENT_ID)
 
       await addGift({ name: 'Bike', cost: 100 }, [{ recipientId: OTHER_RECIPIENT_ID, allocation: 100 }])
@@ -392,7 +392,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift(
@@ -423,7 +423,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift(
@@ -456,7 +456,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { addError, addGift } = useGifts(RECIPIENT_ID)
 
       const result = await addGift(
@@ -473,7 +473,7 @@ describe('useGifts', () => {
 
   describe('updateGift', () => {
     it('sets updateError and makes no network call when giftRecipients is empty', async () => {
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift('g1', { cost: 20 }, [])
@@ -484,7 +484,7 @@ describe('useGifts', () => {
     })
 
     it('sets updateError and makes no network call when allocations do not sum to cost', async () => {
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift(
@@ -523,7 +523,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift(
@@ -578,7 +578,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift(
@@ -620,7 +620,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift(
@@ -666,7 +666,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts, updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -709,7 +709,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { gifts, fetchGifts, updateGift } = useGifts(RECIPIENT_ID)
 
       await fetchGifts()
@@ -760,7 +760,7 @@ describe('useGifts', () => {
         }),
       )
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { updateError, updateGift } = useGifts(RECIPIENT_ID)
 
       const result = await updateGift(
@@ -780,12 +780,12 @@ describe('useGifts', () => {
     it('calls delete scoped by eq("id", ...) on gifts, unchanged from before', async () => {
       const deleteBuilder = createQueryBuilder({ data: null, error: null })
 
-      mockFrom.mockImplementation((table) => {
+      mockFrom.mockImplementation((table: string) => {
         if (table === 'gifts') return deleteBuilder
         throw new Error(`Unexpected table: ${table}`)
       })
 
-      const { useGifts } = await import('../../src/composables/useGifts.js')
+      const { useGifts } = await import('../../src/composables/useGifts')
       const { deleteGift } = useGifts(RECIPIENT_ID)
 
       await deleteGift('g1')

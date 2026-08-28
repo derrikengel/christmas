@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createQueryBuilder } from '../helpers/supabaseQueryBuilder.js'
+import { createQueryBuilder } from '../helpers/supabaseQueryBuilder'
 
 const mockFrom = vi.fn()
 
-vi.mock('../../src/lib/supabase.js', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   supabase: {
-    from: (...args) => mockFrom(...args),
+    from: (...args: unknown[]) => mockFrom(...args),
   },
 }))
 
@@ -19,7 +19,7 @@ describe('useTrackingContexts', () => {
     const builder = createQueryBuilder({ data: { id: 'ctx-1' }, error: null })
     mockFrom.mockReturnValue(builder)
 
-    const { useTrackingContexts } = await import('../../src/composables/useTrackingContexts.js')
+    const { useTrackingContexts } = await import('../../src/composables/useTrackingContexts')
     const { getContextIdForRecipient } = useTrackingContexts()
 
     const result = await getContextIdForRecipient('recipient-1')
@@ -35,7 +35,7 @@ describe('useTrackingContexts', () => {
     const builder = createQueryBuilder({ data: null, error: { message: 'No context found' } })
     mockFrom.mockReturnValue(builder)
 
-    const { useTrackingContexts } = await import('../../src/composables/useTrackingContexts.js')
+    const { useTrackingContexts } = await import('../../src/composables/useTrackingContexts')
     const { getContextIdForRecipient } = useTrackingContexts()
 
     await expect(getContextIdForRecipient('recipient-1')).resolves.toEqual({

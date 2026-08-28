@@ -1,9 +1,10 @@
 import { ref } from 'vue'
-import { supabase } from '../lib/supabase.js'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
 
-const user = ref(null)
+const user = ref<User | null>(null)
 const loading = ref(false)
-const error = ref(null)
+const error = ref<string | null>(null)
 
 supabase.auth
   .getSession()
@@ -14,15 +15,15 @@ supabase.auth
     }
     user.value = data?.session?.user ?? null
   })
-  .catch((e) => {
-    error.value = e?.message ?? 'Failed to restore session'
+  .catch((e: unknown) => {
+    error.value = e instanceof Error ? e.message : 'Failed to restore session'
   })
 
 supabase.auth.onAuthStateChange((_event, session) => {
   user.value = session?.user ?? null
 })
 
-async function signIn(email, password) {
+async function signIn(email: string, password: string) {
   if (loading.value) return
 
   loading.value = true
@@ -35,8 +36,8 @@ async function signIn(email, password) {
     }
 
     error.value = null
-  } catch (e) {
-    error.value = e?.message ?? 'Sign in failed'
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Sign in failed'
   } finally {
     loading.value = false
   }

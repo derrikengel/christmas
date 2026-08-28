@@ -1,11 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
-import { useRecipients } from '../composables/useRecipients.js'
+import { useRecipients } from '../composables/useRecipients'
 
 const { createLoading, createError, createRecipient } = useRecipients()
 
 const name = ref('')
-const nameInput = ref(null)
+const nameInput = ref<HTMLInputElement | null>(null)
 
 async function handleSubmit() {
   const created = await createRecipient(name.value)

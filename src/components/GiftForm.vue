@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { evenSplit, allocationsWithinTolerance } from '../lib/giftAllocations'
 import type { Gift, GiftInsert, GiftUpdate, GiftRecipientInput } from '../composables/useGifts'
 import type { GiftStatus } from '../lib/database.types'
 import type { Recipient } from '../composables/useRecipients'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from '@/components/ui/combobox'
 import {
   Select,
   SelectContent,
@@ -15,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { CheckIcon, ChevronsUpDownIcon } from '@lucide/vue'
 import {
   Field,
   FieldGroup,
@@ -160,18 +170,17 @@ watch(
   },
 )
 
-function handleToggleRecipient(id: string, checked: boolean) {
-  if (!checked) {
-    if (selectedRecipientIds.value.length <= 1) {
+const selectedRecipients = computed<Recipient[]>({
+  get: () => props.recipients.filter((recipient) => selectedRecipientIds.value.includes(recipient.id)),
+  set: (recipients) => {
+    if (recipients.length === 0) {
       recipientSelectionError.value = 'A gift must have at least one recipient.'
       return
     }
-    selectedRecipientIds.value = selectedRecipientIds.value.filter((rid) => rid !== id)
-  } else {
-    selectedRecipientIds.value = [...selectedRecipientIds.value, id]
-  }
-  recipientSelectionError.value = null
-}
+    selectedRecipientIds.value = recipients.map((recipient) => recipient.id)
+    recipientSelectionError.value = null
+  },
+})
 
 async function handleSubmit() {
   validationError.value = null
@@ -267,22 +276,36 @@ defineExpose({
         :aria-describedby="recipientSelectionError ? `gift-recipients-error-${gift?.id ?? 'new'}` : undefined"
       >
         <FieldLegend variant="label">Recipients</FieldLegend>
-        <FieldGroup data-slot="checkbox-group">
-          <Field
-            v-for="recipient in recipients"
-            :key="recipient.id"
-            orientation="horizontal"
-          >
-            <Checkbox
-              :id="`gift-recipient-${gift?.id ?? 'new'}-${recipient.id}`"
-              :model-value="selectedRecipientIds.includes(recipient.id)"
-              @update:model-value="(checked) => handleToggleRecipient(recipient.id, !!checked)"
-            />
-            <FieldLabel :for="`gift-recipient-${gift?.id ?? 'new'}-${recipient.id}`" class="font-normal">
-              {{ recipient.name }}
-            </FieldLabel>
-          </Field>
-        </FieldGroup>
+        <Combobox v-model="selectedRecipients" multiple by="id">
+          <ComboboxAnchor as-child>
+            <ComboboxTrigger as-child>
+              <Button type="button" variant="outline" class="w-full justify-between font-normal">
+                <span class="truncate">
+                  {{
+                    selectedRecipients.length > 0
+                      ? selectedRecipients.map((recipient) => recipient.name).join(', ')
+                      : 'Select recipients…'
+                  }}
+                </span>
+                <ChevronsUpDownIcon class="opacity-50" />
+              </Button>
+            </ComboboxTrigger>
+          </ComboboxAnchor>
+          <ComboboxList>
+            <ComboboxInput placeholder="Search recipients…" />
+            <ComboboxEmpty>No recipients found.</ComboboxEmpty>
+            <ComboboxGroup>
+              <ComboboxItem
+                v-for="recipient in recipients"
+                :key="recipient.id"
+                :value="recipient"
+              >
+                <CheckIcon v-if="selectedRecipientIds.includes(recipient.id)" class="size-3.5" />
+                {{ recipient.name }}
+              </ComboboxItem>
+            </ComboboxGroup>
+          </ComboboxList>
+        </Combobox>
         <FieldError v-if="recipientSelectionError" :id="`gift-recipients-error-${gift?.id ?? 'new'}`">
           {{ recipientSelectionError }}
         </FieldError>

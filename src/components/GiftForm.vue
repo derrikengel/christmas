@@ -13,8 +13,10 @@ import {
   ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
+  ComboboxItemIndicator,
   ComboboxList,
   ComboboxTrigger,
+  ComboboxViewport,
 } from '@/components/ui/combobox'
 import {
   Select,
@@ -293,17 +295,21 @@ defineExpose({
           </ComboboxAnchor>
           <ComboboxList>
             <ComboboxInput placeholder="Search recipients…" />
-            <ComboboxEmpty>No recipients found.</ComboboxEmpty>
-            <ComboboxGroup>
-              <ComboboxItem
-                v-for="recipient in recipients"
-                :key="recipient.id"
-                :value="recipient"
-              >
-                <CheckIcon v-if="selectedRecipientIds.includes(recipient.id)" class="size-3.5" />
-                {{ recipient.name }}
-              </ComboboxItem>
-            </ComboboxGroup>
+            <ComboboxViewport>
+              <ComboboxEmpty>No recipients found.</ComboboxEmpty>
+              <ComboboxGroup>
+                <ComboboxItem
+                  v-for="recipient in recipients"
+                  :key="recipient.id"
+                  :value="recipient"
+                >
+                  {{ recipient.name }}
+                  <ComboboxItemIndicator>
+                    <CheckIcon class="size-3.5" />
+                  </ComboboxItemIndicator>
+                </ComboboxItem>
+              </ComboboxGroup>
+            </ComboboxViewport>
           </ComboboxList>
         </Combobox>
         <FieldError v-if="recipientSelectionError" :id="`gift-recipients-error-${gift?.id ?? 'new'}`">

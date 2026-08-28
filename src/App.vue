@@ -6,6 +6,8 @@ import SignInForm from './components/SignInForm.vue'
 import RecipientList from './components/RecipientList.vue'
 import RecipientForm from './components/RecipientForm.vue'
 import GiftsPanel from './components/GiftsPanel.vue'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 
 const { user, signOut } = useAuth()
 const { recipients } = useRecipients()
@@ -47,23 +49,17 @@ function handleSignOut() {
 
 <template>
   <SignInForm v-if="!user" />
-  <main v-else class="min-h-screen bg-neutral-50 text-neutral-900 p-4">
-    <div class="max-w-sm mx-auto space-y-6">
+  <main v-else class="min-h-screen bg-background text-foreground p-4">
+    <div class="max-w-sm mx-auto flex flex-col gap-6">
       <div class="flex items-center justify-between">
         <h1
           ref="headingRef"
           tabindex="-1"
-          class="text-2xl font-semibold rounded focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 focus:outline-none"
+          class="text-2xl font-semibold rounded focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none"
         >
           Christmas App
         </h1>
-        <button
-          type="button"
-          class="bg-neutral-900 text-white rounded px-3 py-2"
-          @click="handleSignOut"
-        >
-          Sign out
-        </button>
+        <Button type="button" @click="handleSignOut">Sign out</Button>
       </div>
 
       <GiftsPanel
@@ -73,15 +69,16 @@ function handleSignOut() {
         :recipient-name="selectedRecipientName"
         @back="handleBackToRecipients"
       />
-      <section v-else class="space-y-3">
+      <section v-else class="flex flex-col gap-3">
         <h2
           ref="recipientsHeadingRef"
           tabindex="-1"
-          class="text-lg font-medium rounded focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 focus:outline-none"
+          class="text-lg font-medium rounded focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none"
         >
           Recipients
         </h2>
         <RecipientList @select="handleSelectRecipient" />
+        <Separator />
         <RecipientForm />
       </section>
     </div>

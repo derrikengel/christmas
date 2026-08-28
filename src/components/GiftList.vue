@@ -4,6 +4,11 @@ import type { ComponentPublicInstance } from 'vue'
 import GiftForm from './GiftForm.vue'
 import type { Gift, GiftRecipientInput, GiftUpdate } from '../composables/useGifts'
 import type { Recipient } from '../composables/useRecipients'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Separator } from '@/components/ui/separator'
 
 const props = withDefaults(
   defineProps<{
@@ -85,80 +90,97 @@ function otherRecipientNames(gift: Gift) {
 </script>
 
 <template>
-  <div ref="listRef" tabindex="-1" class="space-y-4 focus:outline-none">
+  <div ref="listRef" tabindex="-1" class="flex flex-col gap-4 focus:outline-none">
     <span role="status" class="sr-only">{{ loading ? 'Loading gifts…' : '' }}</span>
-    <p v-if="loading && gifts.length === 0" class="text-sm text-neutral-500">Loading gifts…</p>
-    <p v-if="error" role="alert" class="text-red-600 text-sm">{{ error }}</p>
-    <p v-if="!loading && gifts.length === 0 && !error" class="text-sm text-neutral-500">
+
+    <div v-if="loading && gifts.length === 0" class="flex flex-col gap-3">
+      <Skeleton class="h-16 w-full" />
+      <Skeleton class="h-16 w-full" />
+    </div>
+
+    <Alert v-if="error" variant="destructive">
+      <AlertDescription>{{ error }}</AlertDescription>
+    </Alert>
+
+    <p v-if="!loading && gifts.length === 0 && !error" class="text-sm text-muted-foreground">
       No gifts yet. Add one below.
     </p>
 
-    <ul v-if="gifts.length > 0" class="divide-y divide-neutral-200">
-      <li v-for="gift in gifts" :key="gift.id" class="py-3 space-y-2">
-        <template v-if="editingId === gift.id">
-          <GiftForm
-            :ref="setEditFormRef"
-            :gift="gift"
-            :add-gift="null"
-            :update-gift="updateGift"
-            :loading="updateLoading"
-            :error="updateError"
-            :recipients="recipients"
-            :current-recipient-id="currentRecipientId"
-            @done="stopEdit(gift.id)"
-          />
-        </template>
-        <template v-else>
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="font-medium">
-                {{ gift.name }}
-                <span
-                  v-if="gift.recipients && gift.recipients.length > 1 && otherRecipientNames(gift)"
-                  class="ml-1 inline-block text-xs font-normal text-blue-700 bg-blue-50 rounded px-1.5 py-0.5 align-middle"
+    <ul v-if="gifts.length > 0" class="flex flex-col">
+      <template v-for="(gift, index) in gifts" :key="gift.id">
+        <Separator v-if="index > 0" />
+        <li class="py-3">
+          <template v-if="editingId === gift.id">
+            <GiftForm
+              :ref="setEditFormRef"
+              :gift="gift"
+              :add-gift="null"
+              :update-gift="updateGift"
+              :loading="updateLoading"
+              :error="updateError"
+              :recipients="recipients"
+              :current-recipient-id="currentRecipientId"
+              @done="stopEdit(gift.id)"
+            />
+          </template>
+          <template v-else>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-1">
+                <p class="font-medium">
+                  {{ gift.name }}
+                  <Badge
+                    v-if="gift.recipients && gift.recipients.length > 1 && otherRecipientNames(gift)"
+                    variant="secondary"
+                    class="ml-1 align-middle"
+                  >
+                    Also for {{ otherRecipientNames(gift) }}
+                  </Badge>
+                </p>
+                <p class="text-sm text-muted-foreground">
+                  <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
+                  <span v-if="gift.store">{{ gift.store }} · </span>
+                  <Badge variant="outline">{{ gift.status }}</Badge>
+                </p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <Button
+                  :ref="(el) => setEditButtonRef(gift.id, el as Element | null)"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="startEdit(gift.id)"
                 >
-                  Also for {{ otherRecipientNames(gift) }}
-                </span>
-              </p>
-              <p class="text-sm text-neutral-600">
-                <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
-                <span v-if="gift.store">{{ gift.store }} · </span>
-                {{ gift.status }}
-              </p>
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :disabled="deleteLoading"
+                  @click="handleDelete(gift.id, gift.name)"
+                >
+                  {{ deleteLoading ? 'Deleting…' : 'Delete' }}
+                </Button>
+              </div>
             </div>
-            <div class="flex gap-2 shrink-0">
-              <button
-                :ref="(el) => setEditButtonRef(gift.id, el as Element | null)"
-                type="button"
-                class="text-sm border border-neutral-300 rounded px-2 py-1"
-                @click="startEdit(gift.id)"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                :disabled="deleteLoading"
-                class="text-sm border border-neutral-300 rounded px-2 py-1 disabled:opacity-50"
-                @click="handleDelete(gift.id, gift.name)"
-              >
-                {{ deleteLoading ? 'Deleting…' : 'Delete' }}
-              </button>
-            </div>
-          </div>
-        </template>
-      </li>
+          </template>
+        </li>
+      </template>
     </ul>
 
-    <section v-if="returnedGifts.length > 0" class="space-y-2">
-      <h3 class="text-sm font-medium text-neutral-700">Returns</h3>
-      <ul class="divide-y divide-neutral-200">
-        <li v-for="gift in returnedGifts" :key="gift.id" class="py-2">
-          <p class="font-medium">{{ gift.name }}</p>
-          <p class="text-sm text-neutral-600">
-            <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
-            <span v-if="gift.store">{{ gift.store }}</span>
-          </p>
-        </li>
+    <section v-if="returnedGifts.length > 0" class="flex flex-col gap-2">
+      <h3 class="text-sm font-medium text-muted-foreground">Returns</h3>
+      <ul class="flex flex-col">
+        <template v-for="(gift, index) in returnedGifts" :key="gift.id">
+          <Separator v-if="index > 0" />
+          <li class="py-2">
+            <p class="font-medium">{{ gift.name }}</p>
+            <p class="text-sm text-muted-foreground">
+              <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
+              <span v-if="gift.store">{{ gift.store }}</span>
+            </p>
+          </li>
+        </template>
       </ul>
     </section>
   </div>

@@ -4,6 +4,8 @@ import { useGifts } from '../composables/useGifts'
 import { useRecipients } from '../composables/useRecipients'
 import GiftList from './GiftList.vue'
 import GiftForm from './GiftForm.vue'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 
 const props = withDefaults(
   defineProps<{
@@ -56,22 +58,18 @@ function handleBack() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <h2
         ref="headingRef"
         tabindex="-1"
-        class="text-lg font-medium rounded focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 focus:outline-none"
+        class="text-lg font-medium rounded focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none"
       >
         Gifts for {{ recipientName }}
       </h2>
-      <button
-        type="button"
-        class="text-sm border border-neutral-300 rounded px-3 py-2"
-        @click="handleBack"
-      >
+      <Button type="button" variant="outline" size="sm" @click="handleBack">
         Back to recipients
-      </button>
+      </Button>
     </div>
 
     <GiftList
@@ -88,8 +86,10 @@ function handleBack() {
       :current-recipient-id="recipientId"
     />
 
-    <section class="space-y-3">
-      <h3 class="text-sm font-medium text-neutral-700">Add a gift</h3>
+    <Separator />
+
+    <section class="flex flex-col gap-3">
+      <h3 class="text-sm font-medium text-muted-foreground">Add a gift</h3>
       <GiftForm
         :add-gift="addGift"
         :update-gift="null"

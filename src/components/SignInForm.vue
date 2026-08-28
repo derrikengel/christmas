@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useAuth } from '../composables/useAuth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Field, FieldGroup, FieldLabel, FieldError } from '@/components/ui/field'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
 const { signIn, loading, error } = useAuth()
 
 const email = ref('')
 const password = ref('')
-const emailInput = ref<HTMLInputElement | null>(null)
+const emailInput = ref<InstanceType<typeof Input> | null>(null)
 
 async function handleSubmit() {
   await signIn(email.value, password.value)
@@ -18,45 +22,50 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="min-h-screen flex items-center justify-center bg-neutral-50 text-neutral-900">
-    <form class="w-full max-w-sm p-6 space-y-4" @submit.prevent="handleSubmit">
-      <h1 class="text-2xl font-semibold text-center">Sign in</h1>
+  <main class="min-h-screen flex items-center justify-center bg-background text-foreground p-4">
+    <Card class="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle class="text-2xl text-center">Sign in</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form @submit.prevent="handleSubmit">
+          <FieldGroup>
+            <Field :data-invalid="!!error">
+              <FieldLabel for="email">Email</FieldLabel>
+              <Input
+                id="email"
+                ref="emailInput"
+                v-model="email"
+                type="email"
+                autocomplete="email"
+                required
+                :aria-invalid="!!error"
+              />
+            </Field>
 
-      <div class="space-y-1">
-        <label for="email" class="block text-sm font-medium">Email</label>
-        <input
-          id="email"
-          ref="emailInput"
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          required
-          class="w-full border border-neutral-300 rounded px-3 py-2"
-        />
-      </div>
+            <Field :data-invalid="!!error">
+              <FieldLabel for="password">Password</FieldLabel>
+              <Input
+                id="password"
+                v-model="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                :aria-invalid="!!error"
+              />
+            </Field>
 
-      <div class="space-y-1">
-        <label for="password" class="block text-sm font-medium">Password</label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          class="w-full border border-neutral-300 rounded px-3 py-2"
-        />
-      </div>
+            <Field>
+              <Button type="submit" :disabled="loading">
+                {{ loading ? 'Signing in…' : 'Sign in' }}
+              </Button>
+              <span role="status" class="sr-only">{{ loading ? 'Signing in…' : '' }}</span>
+            </Field>
 
-      <button
-        type="submit"
-        :disabled="loading"
-        class="w-full bg-neutral-900 text-white rounded px-3 py-2 disabled:opacity-50"
-      >
-        {{ loading ? 'Signing in…' : 'Sign in' }}
-      </button>
-      <span role="status" class="sr-only">{{ loading ? 'Signing in…' : '' }}</span>
-
-      <p v-if="error" role="alert" class="text-red-600 text-sm">{{ error }}</p>
-    </form>
+            <FieldError v-if="error">{{ error }}</FieldError>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   </main>
 </template>

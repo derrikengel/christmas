@@ -4,6 +4,25 @@ import { evenSplit, allocationsWithinTolerance } from '../lib/giftAllocations'
 import type { Gift, GiftInsert, GiftUpdate, GiftRecipientInput } from '../composables/useGifts'
 import type { GiftStatus } from '../lib/database.types'
 import type { Recipient } from '../composables/useRecipients'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldError,
+  FieldSet,
+  FieldLegend,
+} from '@/components/ui/field'
 
 const props = withDefaults(
   defineProps<{
@@ -62,7 +81,7 @@ const fields = ref<FormFields>(blankFields())
 // switching status away from Shipped/Received must not lose previously entered values.
 const shipmentTrackingLink = ref('')
 const storageLocation = ref('')
-const nameInput = ref<HTMLInputElement | null>(null)
+const nameInput = ref<InstanceType<typeof Input> | null>(null)
 // Client-side validation error (e.g. a non-numeric cost) — distinct from the `error` prop,
 // which comes from the server/composable. Shown together, but never conflated with a
 // specific field via aria-invalid/aria-describedby, since neither is attributable to one field.
@@ -141,13 +160,10 @@ watch(
   },
 )
 
-function handleToggleRecipient(id: string, checked: boolean, event?: Event) {
+function handleToggleRecipient(id: string, checked: boolean) {
   if (!checked) {
     if (selectedRecipientIds.value.length <= 1) {
       recipientSelectionError.value = 'A gift must have at least one recipient.'
-      if (event) {
-        ;(event.target as HTMLInputElement).checked = true
-      }
       return
     }
     selectedRecipientIds.value = selectedRecipientIds.value.filter((rid) => rid !== id)
@@ -228,179 +244,126 @@ defineExpose({
 </script>
 
 <template>
-  <form class="space-y-3" @submit.prevent="handleSubmit">
-    <div class="space-y-1">
-      <label :for="`gift-name-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-        Gift name
-      </label>
-      <input
-        :id="`gift-name-${gift?.id ?? 'new'}`"
-        ref="nameInput"
-        v-model="fields.name"
-        type="text"
-        required
-        class="w-full border border-neutral-300 rounded px-3 py-2"
-      />
-    </div>
+  <form @submit.prevent="handleSubmit">
+    <FieldGroup>
+      <Field>
+        <FieldLabel :for="`gift-name-${gift?.id ?? 'new'}`">Gift name</FieldLabel>
+        <Input :id="`gift-name-${gift?.id ?? 'new'}`" ref="nameInput" v-model="fields.name" type="text" required />
+      </Field>
 
-    <div class="space-y-1">
-      <label :for="`gift-cost-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-        Cost
-      </label>
-      <input
-        :id="`gift-cost-${gift?.id ?? 'new'}`"
-        v-model="fields.cost"
-        type="number"
-        min="0"
-        step="0.01"
-        class="w-full border border-neutral-300 rounded px-3 py-2"
-      />
-    </div>
+      <Field>
+        <FieldLabel :for="`gift-cost-${gift?.id ?? 'new'}`">Cost</FieldLabel>
+        <Input
+          :id="`gift-cost-${gift?.id ?? 'new'}`"
+          v-model="fields.cost"
+          type="number"
+          min="0"
+          step="0.01"
+        />
+      </Field>
 
-    <fieldset
-      v-if="recipients.length > 0"
-      class="space-y-1"
-      :aria-describedby="recipientSelectionError ? `gift-recipients-error-${gift?.id ?? 'new'}` : undefined"
-    >
-      <legend class="block text-sm font-medium">Recipients</legend>
-      <div class="space-y-1">
-        <label
-          v-for="recipient in recipients"
-          :key="recipient.id"
-          class="flex items-center gap-2 text-sm"
-        >
-          <input
-            type="checkbox"
-            :checked="selectedRecipientIds.includes(recipient.id)"
-            class="rounded border-neutral-300 focus:ring-2 focus:ring-neutral-900 focus:outline-none"
-            @change="handleToggleRecipient(recipient.id, ($event.target as HTMLInputElement).checked, $event)"
-          />
-          {{ recipient.name }}
-        </label>
-      </div>
-      <p
-        v-if="recipientSelectionError"
-        :id="`gift-recipients-error-${gift?.id ?? 'new'}`"
-        role="alert"
-        class="text-red-600 text-sm"
+      <FieldSet
+        v-if="recipients.length > 0"
+        :aria-describedby="recipientSelectionError ? `gift-recipients-error-${gift?.id ?? 'new'}` : undefined"
       >
-        {{ recipientSelectionError }}
-      </p>
-    </fieldset>
-
-    <div aria-live="polite">
-      <div
-        v-if="selectedRecipientIds.length > 1 && fields.cost !== ''"
-        class="space-y-2 rounded border border-neutral-200 p-3"
-      >
-        <p class="text-sm font-medium">Split cost between recipients</p>
-        <div
-          v-for="id in selectedRecipientIds"
-          :key="id"
-          class="flex items-center gap-2"
-        >
-          <label
-            :for="`gift-allocation-${gift?.id ?? 'new'}-${id}`"
-            class="flex-1 text-sm text-neutral-700"
+        <FieldLegend variant="label">Recipients</FieldLegend>
+        <FieldGroup data-slot="checkbox-group">
+          <Field
+            v-for="recipient in recipients"
+            :key="recipient.id"
+            orientation="horizontal"
           >
-            {{ recipientName(id) }}
-          </label>
-          <input
-            :id="`gift-allocation-${gift?.id ?? 'new'}-${id}`"
-            v-model="allocations[id]"
-            type="number"
-            min="0"
-            step="0.01"
-            class="w-28 border border-neutral-300 rounded px-2 py-1"
-          />
-        </div>
-      </div>
-    </div>
+            <Checkbox
+              :id="`gift-recipient-${gift?.id ?? 'new'}-${recipient.id}`"
+              :model-value="selectedRecipientIds.includes(recipient.id)"
+              @update:model-value="(checked) => handleToggleRecipient(recipient.id, !!checked)"
+            />
+            <FieldLabel :for="`gift-recipient-${gift?.id ?? 'new'}-${recipient.id}`" class="font-normal">
+              {{ recipient.name }}
+            </FieldLabel>
+          </Field>
+        </FieldGroup>
+        <FieldError v-if="recipientSelectionError" :id="`gift-recipients-error-${gift?.id ?? 'new'}`">
+          {{ recipientSelectionError }}
+        </FieldError>
+      </FieldSet>
 
-    <div class="space-y-1">
-      <label :for="`gift-store-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-        Store
-      </label>
-      <input
-        :id="`gift-store-${gift?.id ?? 'new'}`"
-        v-model="fields.store"
-        type="text"
-        class="w-full border border-neutral-300 rounded px-3 py-2"
-      />
-    </div>
-
-    <div class="space-y-1">
-      <label :for="`gift-product-link-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-        Product link
-      </label>
-      <input
-        :id="`gift-product-link-${gift?.id ?? 'new'}`"
-        v-model="fields.product_link"
-        type="url"
-        class="w-full border border-neutral-300 rounded px-3 py-2"
-      />
-    </div>
-
-    <div class="space-y-1">
-      <label :for="`gift-status-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-        Status
-      </label>
-      <select
-        :id="`gift-status-${gift?.id ?? 'new'}`"
-        v-model="fields.status"
-        class="w-full border border-neutral-300 rounded px-3 py-2"
-      >
-        <option v-for="status in statuses" :key="status" :value="status">{{ status }}</option>
-      </select>
-    </div>
-
-    <div aria-live="polite">
-      <div v-if="fields.status === 'Shipped'" class="space-y-1">
-        <label :for="`gift-tracking-link-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-          Shipment tracking link
-        </label>
-        <input
-          :id="`gift-tracking-link-${gift?.id ?? 'new'}`"
-          v-model="shipmentTrackingLink"
-          type="url"
-          class="w-full border border-neutral-300 rounded px-3 py-2"
-        />
+      <div aria-live="polite">
+        <FieldSet v-if="selectedRecipientIds.length > 1 && fields.cost !== ''">
+          <FieldLegend variant="label">Split cost between recipients</FieldLegend>
+          <FieldGroup>
+            <Field
+              v-for="id in selectedRecipientIds"
+              :key="id"
+              orientation="horizontal"
+            >
+              <FieldLabel :for="`gift-allocation-${gift?.id ?? 'new'}-${id}`" class="flex-1 font-normal">
+                {{ recipientName(id) }}
+              </FieldLabel>
+              <Input
+                :id="`gift-allocation-${gift?.id ?? 'new'}-${id}`"
+                v-model="allocations[id]"
+                type="number"
+                min="0"
+                step="0.01"
+                class="w-28"
+              />
+            </Field>
+          </FieldGroup>
+        </FieldSet>
       </div>
 
-      <div v-if="fields.status === 'Received'" class="space-y-1">
-        <label :for="`gift-storage-location-${gift?.id ?? 'new'}`" class="block text-sm font-medium">
-          Storage location
-        </label>
-        <input
-          :id="`gift-storage-location-${gift?.id ?? 'new'}`"
-          v-model="storageLocation"
-          type="text"
-          class="w-full border border-neutral-300 rounded px-3 py-2"
-        />
+      <Field>
+        <FieldLabel :for="`gift-store-${gift?.id ?? 'new'}`">Store</FieldLabel>
+        <Input :id="`gift-store-${gift?.id ?? 'new'}`" v-model="fields.store" type="text" />
+      </Field>
+
+      <Field>
+        <FieldLabel :for="`gift-product-link-${gift?.id ?? 'new'}`">Product link</FieldLabel>
+        <Input :id="`gift-product-link-${gift?.id ?? 'new'}`" v-model="fields.product_link" type="url" />
+      </Field>
+
+      <Field>
+        <FieldLabel :for="`gift-status-${gift?.id ?? 'new'}`">Status</FieldLabel>
+        <Select v-model="fields.status">
+          <SelectTrigger :id="`gift-status-${gift?.id ?? 'new'}`" class="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem v-for="status in statuses" :key="status" :value="status">
+                {{ status }}
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <div aria-live="polite">
+        <FieldGroup>
+          <Field v-if="fields.status === 'Shipped'">
+            <FieldLabel :for="`gift-tracking-link-${gift?.id ?? 'new'}`">Shipment tracking link</FieldLabel>
+            <Input :id="`gift-tracking-link-${gift?.id ?? 'new'}`" v-model="shipmentTrackingLink" type="url" />
+          </Field>
+
+          <Field v-if="fields.status === 'Received'">
+            <FieldLabel :for="`gift-storage-location-${gift?.id ?? 'new'}`">Storage location</FieldLabel>
+            <Input :id="`gift-storage-location-${gift?.id ?? 'new'}`" v-model="storageLocation" type="text" />
+          </Field>
+        </FieldGroup>
       </div>
-    </div>
 
-    <div class="flex gap-2">
-      <button
-        type="submit"
-        :disabled="loading"
-        class="flex-1 bg-neutral-900 text-white rounded px-3 py-2 disabled:opacity-50"
-      >
-        {{ loading ? 'Saving…' : gift ? 'Save changes' : 'Add gift' }}
-      </button>
-      <button
-        v-if="gift"
-        type="button"
-        class="border border-neutral-300 rounded px-3 py-2"
-        @click="handleCancel"
-      >
-        Cancel
-      </button>
-    </div>
-    <span role="status" class="sr-only">{{ loading ? 'Saving…' : '' }}</span>
+      <Field orientation="horizontal">
+        <Button type="submit" :disabled="loading" class="flex-1">
+          {{ loading ? 'Saving…' : gift ? 'Save changes' : 'Add gift' }}
+        </Button>
+        <Button v-if="gift" type="button" variant="outline" @click="handleCancel">
+          Cancel
+        </Button>
+      </Field>
+      <span role="status" class="sr-only">{{ loading ? 'Saving…' : '' }}</span>
 
-    <p v-if="validationError || error" role="alert" class="text-red-600 text-sm">
-      {{ validationError || error }}
-    </p>
+      <FieldError v-if="validationError || error">{{ validationError || error }}</FieldError>
+    </FieldGroup>
   </form>
 </template>

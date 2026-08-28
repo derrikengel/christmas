@@ -50,7 +50,7 @@ Search for all artifacts related to this feature:
 1. **Spec(s)**: `_specs/{slug}.md` and any sub-specs (e.g., `_specs/{slug}/*.md`)
 2. **Plan(s)**: `_plans/{slug}*.md` (may be multiple — e.g., `wishlist.md`, `wishlist-public-sharing.md`)
 3. **Test files**: Search `tests/` for files matching the feature name or slug
-4. **Source files**: Search `src/` for `.vue`, `.js`, and `.css` files related to the feature, and `supabase/migrations/` for schema/RLS changes (use the plan's file summary if available)
+4. **Source files**: Search `src/` for `.vue`, `.ts`, and `.css` files related to the feature, and `supabase/migrations/` for schema/RLS changes (use the plan's file summary if available)
 
 Read all located artifacts.
 
@@ -82,7 +82,7 @@ For each scenario, find the corresponding test (if any):
 
 | Scenario | Test File | Status |
 |----------|-----------|--------|
-| Scenario name | `tests/composables/useX.test.js:L42` | Covered |
+| Scenario name | `tests/composables/useX.test.ts:L42` | Covered |
 | Scenario name | — | Not covered |
 
 Match by behavioral intent, not exact wording. A scenario about "mobile toggle collapses navigation" maps to a test named "click toggle hides nav list" even though the wording differs.

@@ -8,14 +8,16 @@ A household gift-tracking app — gift ideas, purchases, budgets, and wishlists 
 
 ## Tech Stack
 
-- **Vue 3** — Composition API, `<script setup>` SFCs
+- **TypeScript** — the whole app (`.ts`/`.vue` with `<script setup lang="ts">`); `vue-tsc -b` type-checks as part of `npm run build`.
+- **Vue 3** — Composition API, `<script setup lang="ts">` SFCs
 - **Vite** — build tool / dev server
 - **Tailwind CSS v4** — via `@tailwindcss/vite`; no separate `tailwind.config.js` — configuration lives in CSS (`@import "tailwindcss"` in `src/style.css`)
+- **shadcn-vue** (built on **Reka UI**) — the UI component layer. Components are generated into `src/components/ui/` via the shadcn-vue CLI/MCP, not installed as an opaque npm dependency — treat them as owned project source you can edit, not a black box. Config lives in `components.json` (style `reka-luma`, base color `mist`, icon library `lucide`). Use the `shadcn-vue` skill and `mcp__shadcnVue__*` tools to search/add/inspect components rather than hand-rolling primitives shadcn-vue already provides (dialogs, forms, selects, etc.).
 - **Supabase** — Postgres + Auth + Row-Level Security. No custom backend/API layer: the Vue app talks to Supabase directly, and RLS policies enforce all access control server-side.
 - **Node 24.12.0** — pinned in `.nvmrc`. Run `nvm use` if your active Node version differs (check with `node -v`).
-- **Vitest** — unit test runner for composables and data-access logic (highest-value place to test, given how much correctness here depends on the ownership/sharing model). Tests live under `tests/`, mirroring `src/` (e.g. `src/composables/useGifts.js` → `tests/composables/useGifts.test.js`). Runs in a `node` environment — no DOM/component testing yet. Add `@vue/test-utils` + a `jsdom` environment when a component actually needs testing, not preemptively. No E2E framework yet (e.g. Playwright) — add one when there's a real UI flow worth testing end-to-end.
+- **Vitest** — unit test runner for composables and data-access logic (highest-value place to test, given how much correctness here depends on the ownership/sharing model). Tests live under `tests/`, mirroring `src/` (e.g. `src/composables/useGifts.ts` → `tests/composables/useGifts.test.ts`). Runs in a `node` environment — no DOM/component testing yet. Add `@vue/test-utils` + a `jsdom` environment when a component actually needs testing, not preemptively. No E2E framework yet (e.g. Playwright) — add one when there's a real UI flow worth testing end-to-end.
 
-No router, state management library, or UI component library has been chosen yet — introduce them when a real need appears, not preemptively.
+No router or state management library has been chosen yet — introduce them when a real need appears, not preemptively. (UI components are no longer in that bucket — see shadcn-vue above.)
 
 ## Development
 
@@ -33,12 +35,16 @@ npm run preview
 
 ## Project Structure
 
-- `src/main.js` — app entry point
+- `src/main.ts` — app entry point
 - `src/App.vue` — root component
 - `src/style.css` — Tailwind entry point
-- `src/lib/supabase.js` — Supabase client singleton, reads URL/key from env vars
+- `src/lib/supabase.ts` — Supabase client singleton, reads URL/key from env vars
+- `src/lib/utils.ts` — shadcn-vue's `cn()` class-merging helper (clsx + tailwind-merge)
+- `src/lib/database.types.ts` — generated Supabase schema types
+- `src/components/ui/` — generated shadcn-vue components (own/edit these directly; don't hand-edit around them)
+- `components.json` — shadcn-vue project config (style, base color, aliases)
 
-Structure will grow as features are added (e.g. `src/components/`, `src/views/`, `src/composables/`) — add directories when the first file that belongs there is written, not in advance.
+Structure will grow as features are added (e.g. `src/views/`) — add directories when the first file that belongs there is written, not in advance.
 
 ## Data Model
 
@@ -73,9 +79,9 @@ Used by `/spec`, `/plan`, `/feature`, and `/retrofit` to decide what documentati
 ## Conventions
 
 - No custom backend/API layer — Supabase client calls + RLS policies are the access-control boundary. Don't introduce an API server unless a real requirement (not yet identified) forces it.
-- Styling is Tailwind utility classes directly in templates; no component library yet.
+- Styling is Tailwind utility classes directly in templates. For interactive primitives (buttons, dialogs, forms, selects, etc.), use a generated **shadcn-vue** component (`src/components/ui/`) rather than hand-rolled markup — add one via the shadcn-vue CLI/MCP when it's needed instead of writing a bespoke equivalent. Custom app components still live in `src/components/`.
 - Keep this file and `BRIEF.md` in sync when the data model changes — update here first, since this is the reference future planning work should read.
-- **"Tracking Context" is schema/architecture vocabulary only.** It exists to model that a Recipient can be tracked independently by different owning groups (see Data Model above), but it is never a concept the user sees or interacts with — no UI copy, component/prop names exposed to a user, spec acceptance criteria, or BDD scenario should say "tracking context." Describe the same thing in plain terms instead: "the gifts Derrik is tracking for Mary," "Derrik's list for Mary," etc. The database/composable layer can and should still use the term internally (table names, composable names like `useTrackingContexts.js`) — the rule is about user-facing language, not code.
+- **"Tracking Context" is schema/architecture vocabulary only.** It exists to model that a Recipient can be tracked independently by different owning groups (see Data Model above), but it is never a concept the user sees or interacts with — no UI copy, component/prop names exposed to a user, spec acceptance criteria, or BDD scenario should say "tracking context." Describe the same thing in plain terms instead: "the gifts Derrik is tracking for Mary," "Derrik's list for Mary," etc. The database/composable layer can and should still use the term internally (table names, composable names like `useTrackingContexts.ts`) — the rule is about user-facing language, not code.
 
 ## Related Docs
 
@@ -86,3 +92,8 @@ Used by `/spec`, `/plan`, `/feature`, and `/retrofit` to decide what documentati
 - `.claude/agents/` — `accessibility-reviewer`, `perf-reviewer`, `code-reviewer`. Reviewer agents invoked by `/retrofit` and (generically) `/code-review`; also rewritten for this stack, with `code-reviewer`'s highest-priority check being RLS correctness against the ownership/sharing model above.
 - `.claude/skills/BDD.md` — general BDD/Example Mapping guidance used by `/spec` and `/feature`. Stack-agnostic, unmodified.
 - `_specs/_template.md`, `_features/_template.md` — templates used by `/spec` and `/feature`. Stack-agnostic, unmodified.
+- `shadcn-vue` skill + `mcp__shadcnVue__*` MCP tools — component search, add commands, usage examples, and project context for the shadcn-vue/Reka UI component layer. Use these instead of guessing at a component's API or hand-rolling something shadcn-vue already provides.
+
+## Fix-Infra Runbooks
+
+- **TypeScript + shadcn-vue migration** (2026-08-28) — the app was converted from plain JS to TypeScript (`vue-tsc -b` gates `npm run build`; all `src/` and `tests/` files are now `.ts`/`.vue` with `<script setup lang="ts">`), and shadcn-vue (Reka UI-based, style `reka-luma`) was (re-)initialized as the UI component layer, generating into `src/components/ui/`. No user-observable behavior changed. See the Tech Stack and Conventions sections above for the resulting standing conventions.

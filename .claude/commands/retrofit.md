@@ -31,7 +31,7 @@ Determine the base branch (usually `main`) and compute the full set of changes �
 - Uncommitted: `git diff HEAD` (staged + unstaged)
 - New untracked files: `git status --porcelain` — read any `??` source files in full. **A brand-new file (a new component, composable, or migration) shows up nowhere in a diff**, so you must read it directly or you'll review half the change.
 
-**Separate source from generated output.** `dist/`, `node_modules/`, and `package-lock.json` churn are output, not authored behavior — list them so nothing looks hidden, but analyze the **source** (`.vue`, `.js`, `.ts`, `.css`, `.sql` migrations), not the build artifacts.
+**Separate source from generated output.** `dist/`, `node_modules/`, and `package-lock.json` churn are output, not authored behavior — list them so nothing looks hidden, but analyze the **source** (`.vue`, `.ts`, `.css`, `.sql` migrations), not the build artifacts.
 
 Report the scope back in one or two lines: how many source files changed, spanning which areas (component / view / composable / schema-RLS / config), before going further.
 

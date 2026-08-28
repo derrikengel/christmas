@@ -110,11 +110,11 @@ Scenario: Double-submitting the sign-in form
 |----------|-----------|--------|
 | Visiting the app while signed out | — | Not covered |
 | Signing in with correct credentials | — | Not covered |
-| Signing in with an incorrect password | `tests/composables/useAuth.test.js:L53` | Covered |
-| Signing in with an unknown email | `tests/composables/useAuth.test.js:L53` | Covered |
-| Signing out | `tests/composables/useAuth.test.js:L90` | Covered |
-| Reloading the page while signed in | `tests/composables/useAuth.test.js:L122` | Covered |
-| Double-submitting the sign-in form | `tests/composables/useAuth.test.js:L68` | Covered |
+| Signing in with an incorrect password | `tests/composables/useAuth.test.ts:L53` | Covered |
+| Signing in with an unknown email | `tests/composables/useAuth.test.ts:L53` | Covered |
+| Signing out | `tests/composables/useAuth.test.ts:L90` | Covered |
+| Reloading the page while signed in | `tests/composables/useAuth.test.ts:L122` | Covered |
+| Double-submitting the sign-in form | `tests/composables/useAuth.test.ts:L68` | Covered |
 | Focus lands on the email field when the sign-in screen appears | — | Not covered |
 | Focus moves to the main heading after signing in | — | Not covered |
 | Focus returns to the email field after signing out | — | Not covered |
@@ -124,6 +124,7 @@ Scenario: Double-submitting the sign-in form
 ## Revision Notes
 
 - 2026-08-26: Draft scenarios from initial spec
-- 2026-08-26: Verified against implementation (`src/composables/useAuth.js`, `src/components/SignInForm.vue`, `src/App.vue`) and manual Playwright testing done in Step 2 of `_plans/auth.md`. Removed Draft banner. Filled in the test coverage table: the two purely visual scenarios ("Visiting the app while signed out" and "Signing in with correct credentials") have no automated test — they were verified manually only — while the remaining composable-level scenarios (error handling, sign-out, session restore, double-submit guard) map to `tests/composables/useAuth.test.js`. Added a new Rule, "Focus moves predictably as the sign-in/sign-out view changes," capturing the focus-management behavior added during Step 2's accessibility code review (this is standing, user-observable behavior per CLAUDE.md's Work Types guidance, even though it wasn't in the original spec); its three scenarios have no automated test yet (verified manually only). Marked the "Email/password sign-in..." increment shipped.
+- 2026-08-26: Verified against implementation (`src/composables/useAuth.ts`, `src/components/SignInForm.vue`, `src/App.vue`) and manual Playwright testing done in Step 2 of `_plans/auth.md`. Removed Draft banner. Filled in the test coverage table: the two purely visual scenarios ("Visiting the app while signed out" and "Signing in with correct credentials") have no automated test — they were verified manually only — while the remaining composable-level scenarios (error handling, sign-out, session restore, double-submit guard) map to `tests/composables/useAuth.test.ts`. Added a new Rule, "Focus moves predictably as the sign-in/sign-out view changes," capturing the focus-management behavior added during Step 2's accessibility code review (this is standing, user-observable behavior per CLAUDE.md's Work Types guidance, even though it wasn't in the original spec); its three scenarios have no automated test yet (verified manually only). Marked the "Email/password sign-in..." increment shipped.
 
-  Note for follow-up (not added as scenarios in this pass, to stay within this step's scope): the composable also surfaces error messages for a few additional failure paths exercised only in `tests/composables/useAuth.test.js` — a network error during `signIn` (distinct message, not the generic "Invalid login credentials"), a failed `signOut`, and a failed initial `getSession()` on load. These are real, tested behaviors not yet represented as feature scenarios; worth adding in a future update if they're deemed worth documenting as standing behavior.
+  Note for follow-up (not added as scenarios in this pass, to stay within this step's scope): the composable also surfaces error messages for a few additional failure paths exercised only in `tests/composables/useAuth.test.ts` — a network error during `signIn` (distinct message, not the generic "Invalid login credentials"), a failed `signOut`, and a failed initial `getSession()` on load. These are real, tested behaviors not yet represented as feature scenarios; worth adding in a future update if they're deemed worth documenting as standing behavior.
+- 2026-08-28: Corrected file-extension references above from `.js` to `.ts` to match the project-wide TypeScript migration (fix-infra, see `CLAUDE.md`'s Fix-Infra Runbooks section) — no behavior changed.

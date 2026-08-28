@@ -32,9 +32,10 @@ Also capture the **work type** — read the `**Work type**:` line from the spec.
 Before planning, read enough of the codebase to answer:
 - What existing components, composables, or Supabase tables does this feature extend or resemble? Check:
   - **Components / views**: `src/components/`, `src/views/` (once routing exists)
-  - **Composables / data access**: `src/composables/`, `src/lib/` (e.g. `src/lib/supabase.js`)
+  - **Composables / data access**: `src/composables/`, `src/lib/` (e.g. `src/lib/supabase.ts`)
+  - **UI components**: `src/components/ui/` — generated shadcn-vue (Reka UI) components; check `mcp__shadcnVue__list_items_in_registries` / `search_items_in_registries` for one that already covers what the feature needs before hand-rolling markup
   - **Schema**: `supabase/migrations/*.sql` — the source of truth for tables, columns, and RLS policies. Read the existing migrations before designing new ones; don't assume a table's shape.
-  - **Tests**: `tests/`, mirroring `src/` (e.g. `src/composables/useGifts.js` → `tests/composables/useGifts.test.js`)
+  - **Tests**: `tests/`, mirroring `src/` (e.g. `src/composables/useGifts.ts` → `tests/composables/useGifts.test.ts`)
 - Are there existing tables, columns, or RLS policies that can be reused rather than duplicated?
 - What is the data model term for what you're building (Recipient, Tracking Context, Idea, Gift, Wishlist, Budget) per `CLAUDE.md` — don't invent new vocabulary for a concept that already has a name there.
 
@@ -47,8 +48,8 @@ Classify the work into the layers that apply (not every feature has all of them)
 | Layer | Where it lives | Notes |
 |-------|----------------|-------|
 | **Schema / RLS** | `supabase/migrations/*.sql` | New tables, columns, or Row-Level Security policies. **Schema first** — nothing downstream can query data that doesn't exist yet. Write the migration as a new timestamped file; never edit an already-applied migration. State plainly in the step how the migration gets applied (Supabase CLI `supabase db push`, or pasted into the Supabase SQL editor — whichever this project is using at the time). |
-| **Composable / data access** | `src/composables/` (e.g. `useTrackingContexts.js`) or inline in a component for something simple enough not to warrant one | Wraps `supabase.from(...)` calls. RLS is the access-control boundary — the composable should not re-implement permission checks the database already enforces. |
-| **Component / view** | `src/components/`, `src/views/` | Vue 3 `<script setup>` SFCs, Tailwind utility classes for styling. |
+| **Composable / data access** | `src/composables/` (e.g. `useTrackingContexts.ts`) or inline in a component for something simple enough not to warrant one | Wraps `supabase.from(...)` calls. RLS is the access-control boundary — the composable should not re-implement permission checks the database already enforces. |
+| **Component / view** | `src/components/`, `src/views/` | Vue 3 `<script setup lang="ts">` SFCs. Build with shadcn-vue components from `src/components/ui/` (add new ones via the shadcn-vue CLI/MCP) plus Tailwind utility classes, rather than hand-rolled primitives. |
 | **Tests** | `tests/`, mirroring `src/` | Vitest. Composables and data-access logic should always get a real test written first (RED, then implement to GREEN). Pure-template/visual component changes with no meaningful logic fall back to a manual browser check — no E2E framework is set up yet. |
 
 ## Step 4 — Sequence the steps
@@ -109,7 +110,7 @@ The step heading contains a ready-to-use prompt you can paste into a new chat.
 **What to build**: [Enumerate files, migrations, or Supabase objects. Be specific: file path, table/column names, RLS policy names, composable/function names.]
 
 **Test first** *(for any step introducing composable/data-access logic — the default; omit this subsection only for pure-UI steps)*:
-- Write `tests/composables/[name].test.js` (mirroring the `src/` path of the file it covers)
+- Write `tests/composables/[name].test.ts` (mirroring the `src/` path of the file it covers)
 - The test should [describe what it asserts]
 - Run `npm run test`, confirm it fails for the right reason (RED), implement, confirm GREEN
 
@@ -146,7 +147,7 @@ Pick the variant that matches the plan header's **Work type**.
 | Action | File |
 |--------|------|
 | Create | `supabase/migrations/{timestamp}_{description}.sql` |
-| Create | `tests/composables/....test.js` |
+| Create | `tests/composables/....test.ts` |
 | Create/Modify | `src/composables/...` |
 | Create/Modify | `src/components/...` or `src/views/...` |
 | _(work type: `new-capability`)_ Create/Update | `_features/{feature_slug}.md` |

@@ -6,8 +6,9 @@ See [`BRIEF.md`](./BRIEF.md) for the product model and roadmap.
 
 ## Stack
 
-- Vue 3 + Vite
+- Vue 3 + Vite + TypeScript
 - Tailwind CSS v4
+- shadcn-vue (Reka UI) for UI components
 - Supabase (Postgres + Auth + Row-Level Security)
 
 ## Setup

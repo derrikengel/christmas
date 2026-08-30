@@ -3,7 +3,7 @@
 A household member can add a Recipient to buy gifts for, and track the Gifts being purchased for them — name, cost, retailer, and a status that reveals status-specific details (a shipment tracking link once shipped, a storage location once received) or moves it into a separate returns view (once marked for return). A single gift can also apply to more than one recipient at once — a joint gift — with each recipient carrying their own cost allocation, not necessarily an even split. This is the foundational capability the rest of gift tracking builds on.
 
 **Source spec**: `_specs/shipped/gift-tracking.md`, `_specs/shipped/gift-recipient-split.md`
-**Last verified**: 2026-08-27
+**Last verified**: 2026-08-30
 
 ---
 
@@ -100,6 +100,40 @@ Scenario: Deleting a gift
   When Derrik deletes "Cookbook"
   Then "Cookbook" no longer appears in Mary's gift list
 ```
+
+### Rule: Deleting a gift requires confirmation
+
+```scenario
+Scenario: Confirming a gift deletion
+  Given Derrik has a gift "Cookbook" in Mary's gift list
+  When Derrik chooses to delete "Cookbook" and confirms the deletion
+  Then "Cookbook" no longer appears in Mary's gift list
+```
+
+```scenario
+Scenario: Canceling a gift deletion
+  Given Derrik has a gift "Cookbook" in Mary's gift list
+  When Derrik chooses to delete "Cookbook" but cancels the confirmation
+  Then "Cookbook" still appears in Mary's gift list
+```
+
+### Rule: Closing the gift edit dialog with unsaved changes prompts to discard them
+
+```scenario
+Scenario: Attempting to close an edit with unsaved changes
+  Given Derrik is editing a gift "Cookbook" and has changed its cost but not saved
+  When Derrik tries to close the edit dialog (Escape, an outside click, or the close button)
+  Then the app asks whether to discard the unsaved changes instead of closing immediately
+```
+
+```scenario
+Scenario: Discarding unsaved edits
+  Given Derrik is editing a gift "Cookbook" and has changed its cost but not saved
+  When Derrik tries to close the edit dialog and confirms discarding the changes
+  Then the edit dialog closes and "Cookbook" still shows its original cost
+```
+
+The same unsaved-changes guard applies to the "Add gift" dialog: closing it while a name or other field has been entered but not saved prompts the same discard confirmation, discarding the in-progress gift rather than an existing one.
 
 ### Rule: A household member can select multiple recipients when adding a gift
 
@@ -220,6 +254,10 @@ Scenario: Blocking removal of the last recipient
 | Marking a gift as Return moves it out of the main list | `tests/composables/useGifts.test.ts:L25` | Covered |
 | Editing a gift's cost | `tests/composables/useGifts.test.ts:L141` | Covered |
 | Deleting a gift | `tests/composables/useGifts.test.ts:L162` | Covered |
+| Confirming a gift deletion | — | Not covered |
+| Canceling a gift deletion | — | Not covered |
+| Attempting to close an edit with unsaved changes | — | Not covered |
+| Discarding unsaved edits | — | Not covered |
 | Status reverted from Received back to Shipped | — | Not covered |
 | Adding a gift for two recipients | `tests/composables/useGifts.test.ts:L258` (insert + bulk-insert allocations) | Covered |
 | Selecting multiple recipients before a cost is known | — | Not covered |
@@ -241,3 +279,4 @@ Scenario: Blocking removal of the last recipient
 - 2026-08-27: Verified against implementation (`src/composables/useRecipients.ts`, `src/composables/useTrackingContexts.ts`, `src/composables/useGifts.ts`, `src/components/RecipientList.vue`, `src/components/RecipientForm.vue`, `src/components/GiftsPanel.vue`, `src/components/GiftList.vue`, `src/components/GiftForm.vue`, `src/App.vue`) and manual testing (including live RLS isolation checks with two real Supabase accounts) done in Steps 4–5 of `_plans/shipped/gift-tracking.md`. Removed the Draft banner. Filled in the test coverage table: the composable-level scenarios — recipient creation (`useRecipients.test.ts`'s `createRecipient` append-on-success test), negative-cost rejection (the `gifts_cost_check` constraint-error test in `useGifts.test.ts`), Return-status separation (`useGifts.test.ts`'s mixed-status split test), and edit/delete (`useGifts.test.ts`'s `updateGift`/`deleteGift` tests) — are covered. The purely visual scenarios have no automated test yet (this repo has no component/DOM test setup — see `CLAUDE.md`'s Testing conventions) and are marked "Not covered" honestly, even though each was verified manually: adding a gift with just a name or with full details (list-appearance and cost/store display are `GiftList.vue`-rendered), the $0-cost case specifically (no test asserts a `cost: 0` gift is accepted and displayed, only that negative cost is rejected), the Shipped/Received conditional-field reveals (`GiftForm.vue`'s status-driven `v-if`s), and the status-revert data-preservation edge case (`GiftForm.vue`'s persisted `shipmentTrackingLink`/`storageLocation` refs). No scenario was found to contradict the implementation; no new standing behavior was discovered that needed a new scenario. Moved the source spec/plan references to their shipped locations (`_specs/shipped/gift-tracking.md`, `_plans/shipped/gift-tracking.md`) and marked the first increment shipped.
 - 2026-08-27: Folded in the gift-recipient-split increment (`_specs/shipped/gift-recipient-split.md`, `_plans/shipped/gift-recipient-split.md`) — a single gift can now apply to multiple of a household member's own recipients at once, each with an independently editable cost allocation. Added scenarios for: selecting multiple recipients when adding a gift (with and without a cost set), the default even split and its per-recipient editability, the sum-must-equal-cost validation, editing an existing gift's recipients (add/remove, verified against `_specs/shipped/gift-recipient-split.md`'s scenarios rather than invented fresh), and the shared-gift indicator with each recipient seeing only their own allocation. Added the rounding-tolerance and last-recipient-can't-be-removed rules to Edge Cases, per the plan's instruction to keep them there rather than in the main Behaviors set. Verified against `src/lib/giftAllocations.ts`, `src/composables/useGifts.ts`, `src/components/GiftForm.vue`, `src/components/GiftList.vue`, and `src/components/GiftsPanel.vue`, plus `tests/lib/giftAllocations.test.ts` and `tests/composables/useGifts.test.ts`. Test coverage: the allocation math (`evenSplit`, `allocationsWithinTolerance`) and the sum-validation rejection path (both `addGift` and `updateGift`) are covered at the composable/lib level; fetching a joint gift with every co-recipient's own allocation is covered (`fetchGifts` test asserting the full `recipients` array). Marked "Not covered," honestly: selecting recipients with no cost set (no composable test exercises a null-cost multi-recipient add/update, only the lower-level `allocationsWithinTolerance(_, null) === true` case), manually adjusting an allocation to an uneven-but-valid split, and anything that is fundamentally a UI/interaction behavior with no DOM test harness in this repo — the checkbox picker, the allocation inputs appearing/disappearing, the shared-gift indicator rendering, re-splitting on add/remove of a recipient (the re-split math itself lives in `GiftForm.vue`'s watcher, not the composable — the composable tests only confirm it persists whatever recipient set/allocations it's handed), and the last-recipient-removal block. All of these were manually verified live against the real Supabase project per Step 4's validation checklist, including the two-account RLS isolation check, but have no automated test. No existing (pre-this-increment) scenario needed to change, since none of them asserted a gift has exactly one recipient as a rule (the single-recipient examples throughout the original doc are simply the common case, not an assumed constraint) — none were removed or reworded.
 - 2026-08-28: Corrected file-extension references above from `.js` to `.ts` to match the project-wide TypeScript migration (fix-infra, see `CLAUDE.md`'s Fix-Infra Runbooks section) — no behavior changed.
+- 2026-08-30: Retroactively documented standing behavior added across a handful of undocumented commits (`e4bf004`, `0998ad6`, `5fda472` — add/edit moved into responsive dialogs, gift status color-coding, recipient picker converted to a combobox, and delete/discard confirmation dialogs): added "Deleting a gift requires confirmation" and "Closing the gift edit dialog with unsaved changes prompts to discard them" as new Rules, since both are now real standing behavior a user depends on, not implementation detail. The add/edit-dialog switch, status color-coding, and combobox conversion changed *how* existing scenarios are carried out, not their given/when/then outcomes, so no scenarios changed for those. Verified against `src/components/GiftList.vue`, `src/App.vue`, `src/components/GiftForm.vue`, `src/composables/useDiscardableDialog.ts`, `src/composables/useGifts.ts` (delete confirmation and discard-guard behavior), and `src/lib/giftStatus.ts` (status color tokens, no scenario needed — presentation only). Marked the four new scenarios "Not covered" honestly — same no-DOM-harness gap noted throughout this doc's history.

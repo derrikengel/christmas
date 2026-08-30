@@ -109,6 +109,20 @@ const recipientSelectionError = ref<string | null>(null)
 const selectedRecipientIds = ref<string[]>([])
 // Map of recipientId -> string, mirroring the string-based binding used for `fields.cost`.
 const allocations = ref<Record<string, string>>({})
+// Snapshot of form state right after it's loaded from a gift (or blanked) — compared against the
+// live state to answer "does closing this form right now lose anything?", e.g. for an unsaved-
+// changes confirmation before a containing dialog closes.
+const initialSnapshot = ref('')
+
+function snapshotState() {
+  return JSON.stringify({
+    fields: fields.value,
+    shipmentTrackingLink: shipmentTrackingLink.value,
+    storageLocation: storageLocation.value,
+    selectedRecipientIds: [...selectedRecipientIds.value].sort(),
+    allocations: allocations.value,
+  })
+}
 
 function formatAllocation(value: number | null | undefined) {
   return value === null || value === undefined ? '' : String(value)
@@ -150,6 +164,7 @@ async function loadFromGift(gift: Gift | null | undefined) {
 
   await nextTick()
   suppressAllocationReset = false
+  initialSnapshot.value = snapshotState()
 }
 
 watch(
@@ -246,6 +261,7 @@ async function handleSubmit() {
     storageLocation.value = ''
     selectedRecipientIds.value = props.currentRecipientId ? [props.currentRecipientId] : []
     allocations.value = {}
+    initialSnapshot.value = snapshotState()
     nameInput.value?.focus()
   }
 }
@@ -254,8 +270,11 @@ function handleCancel() {
   emit('done')
 }
 
+const isDirty = computed(() => snapshotState() !== initialSnapshot.value)
+
 defineExpose({
   focus: () => nameInput.value?.focus(),
+  isDirty: () => isDirty.value,
 })
 </script>
 

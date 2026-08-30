@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
-import type { ComponentPublicInstance } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import GiftForm from './GiftForm.vue'
+import ResponsiveDialog from './ResponsiveDialog.vue'
 import type { Gift, GiftRecipientInput, GiftUpdate } from '../composables/useGifts'
 import type { Recipient } from '../composables/useRecipients'
 import { GIFT_STATUS_BADGE_CLASS } from '../lib/giftStatus'
@@ -10,6 +10,16 @@ import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 const props = withDefaults(
   defineProps<{
@@ -38,33 +48,39 @@ const props = withDefaults(
   },
 )
 
-const editingId = ref<string | null>(null)
-const editFormRef = ref<InstanceType<typeof GiftForm> | null>(null)
-const editButtonRefs = ref<Record<string, HTMLElement>>({})
+const editingGift = ref<Gift | null>(null)
+const giftFormRef = ref<InstanceType<typeof GiftForm> | null>(null)
+const discardConfirmOpen = ref(false)
 const listRef = ref<HTMLElement | null>(null)
 
-function setEditButtonRef(id: string, el: Element | null) {
-  if (el) {
-    editButtonRefs.value[id] = el as HTMLElement
-  } else {
-    delete editButtonRefs.value[id]
-  }
+function startEdit(gift: Gift) {
+  editingGift.value = gift
 }
 
-function setEditFormRef(el: Element | ComponentPublicInstance | null) {
-  editFormRef.value = el as InstanceType<typeof GiftForm> | null
+function stopEdit() {
+  editingGift.value = null
 }
 
-async function startEdit(id: string) {
-  editingId.value = id
-  await nextTick()
-  editFormRef.value?.focus()
-}
+// Bound to the edit dialog's v-model:open. Reka UI's dialog/drawer is a controlled component, so
+// refusing to flip `editingGift` to null here (and instead prompting to confirm) keeps the dialog
+// open even though Escape/backdrop/close-button all try to close it — see discardConfirmOpen.
+const editDialogOpen = computed({
+  get: () => editingGift.value !== null,
+  set: (value) => {
+    if (value) {
+      return
+    }
+    if (giftFormRef.value?.isDirty()) {
+      discardConfirmOpen.value = true
+      return
+    }
+    stopEdit()
+  },
+})
 
-async function stopEdit(id: string) {
-  editingId.value = null
-  await nextTick()
-  editButtonRefs.value[id]?.focus()
+function confirmDiscardEdit() {
+  discardConfirmOpen.value = false
+  stopEdit()
 }
 
 async function handleDelete(id: string, name: string) {
@@ -111,60 +127,37 @@ function otherRecipientNames(gift: Gift) {
       <template v-for="(gift, index) in gifts" :key="gift.id">
         <Separator v-if="index > 0" />
         <li class="py-3">
-          <template v-if="editingId === gift.id">
-            <GiftForm
-              :ref="setEditFormRef"
-              :gift="gift"
-              :add-gift="null"
-              :update-gift="updateGift"
-              :loading="updateLoading"
-              :error="updateError"
-              :recipients="recipients"
-              :current-recipient-id="currentRecipientId"
-              @done="stopEdit(gift.id)"
-            />
-          </template>
-          <template v-else>
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex flex-col gap-1">
-                <p class="font-medium">
-                  {{ gift.name }}
-                  <Badge
-                    v-if="gift.recipients && gift.recipients.length > 1 && otherRecipientNames(gift)"
-                    variant="secondary"
-                    class="ml-1 align-middle"
-                  >
-                    Also for {{ otherRecipientNames(gift) }}
-                  </Badge>
-                </p>
-                <p class="text-sm text-muted-foreground">
-                  <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
-                  <span v-if="gift.store">{{ gift.store }} · </span>
-                  <Badge :class="GIFT_STATUS_BADGE_CLASS[gift.status]">{{ gift.status }}</Badge>
-                </p>
-              </div>
-              <div class="flex gap-2 shrink-0">
-                <Button
-                  :ref="(el) => setEditButtonRef(gift.id, el as Element | null)"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  @click="startEdit(gift.id)"
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-col gap-1">
+              <p class="font-medium">
+                {{ gift.name }}
+                <Badge
+                  v-if="gift.recipients && gift.recipients.length > 1 && otherRecipientNames(gift)"
+                  variant="secondary"
+                  class="ml-1 align-middle"
                 >
-                  Edit
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  :disabled="deleteLoading"
-                  @click="handleDelete(gift.id, gift.name)"
-                >
-                  {{ deleteLoading ? 'Deleting…' : 'Delete' }}
-                </Button>
-              </div>
+                  Also for {{ otherRecipientNames(gift) }}
+                </Badge>
+              </p>
+              <p class="text-sm text-muted-foreground">
+                <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
+                <span v-if="gift.store">{{ gift.store }} · </span>
+                <Badge :class="GIFT_STATUS_BADGE_CLASS[gift.status]">{{ gift.status }}</Badge>
+              </p>
             </div>
-          </template>
+            <div class="flex gap-2 shrink-0">
+              <Button type="button" variant="outline" size="sm" @click="startEdit(gift)">Edit</Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                :disabled="deleteLoading"
+                @click="handleDelete(gift.id, gift.name)"
+              >
+                {{ deleteLoading ? 'Deleting…' : 'Delete' }}
+              </Button>
+            </div>
+          </div>
         </li>
       </template>
     </ul>
@@ -184,5 +177,39 @@ function otherRecipientNames(gift: Gift) {
         </template>
       </ul>
     </section>
+
+    <ResponsiveDialog
+      v-model:open="editDialogOpen"
+      :title="editingGift ? `Edit ${editingGift.name}` : 'Edit gift'"
+      description="Update details for this gift."
+    >
+      <GiftForm
+        v-if="editingGift"
+        ref="giftFormRef"
+        :gift="editingGift"
+        :add-gift="null"
+        :update-gift="updateGift"
+        :loading="updateLoading"
+        :error="updateError"
+        :recipients="recipients"
+        :current-recipient-id="currentRecipientId"
+        @done="stopEdit"
+      />
+    </ResponsiveDialog>
+
+    <AlertDialog v-model:open="discardConfirmOpen">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You have unsaved changes to this gift. Closing now will discard them.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogAction @click="confirmDiscardEdit">Discard changes</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>

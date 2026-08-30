@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { Dialog, DialogScrollContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer'
 
 defineProps<{
@@ -18,13 +18,13 @@ const isDesktop = useMediaQuery('(min-width: 768px)')
 
 <template>
   <Dialog v-if="isDesktop" v-model:open="open">
-    <DialogContent>
+    <DialogScrollContent>
       <DialogHeader>
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
       <slot />
-    </DialogContent>
+    </DialogScrollContent>
   </Dialog>
   <Drawer v-else v-model:open="open">
     <DrawerContent>

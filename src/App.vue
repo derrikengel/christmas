@@ -9,6 +9,8 @@ import RecipientForm from './components/RecipientForm.vue'
 import GiftForm from './components/GiftForm.vue'
 import GiftsPanel from './components/GiftsPanel.vue'
 import ResponsiveDialog from './components/ResponsiveDialog.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import { useDiscardableDialog } from './composables/useDiscardableDialog'
 import { Button } from '@/components/ui/button'
 import { GiftIcon, PlusIcon, UserIcon } from '@lucide/vue'
 
@@ -22,10 +24,17 @@ const { addGift, addLoading: addGiftLoading, addError: addGiftError } = useGifts
 const headingRef = ref<HTMLElement | null>(null)
 const recipientsHeadingRef = ref<HTMLElement | null>(null)
 const giftsPanelRef = ref<InstanceType<typeof GiftsPanel> | null>(null)
+const addGiftFormRef = ref<InstanceType<typeof GiftForm> | null>(null)
 const selectedRecipientId = ref<string | null>(null)
 const addMenuOpen = ref(false)
 const addRecipientOpen = ref(false)
-const addGiftOpen = ref(false)
+const addGiftOpenState = ref(false)
+
+const {
+  open: addGiftOpen,
+  discardConfirmOpen: discardAddGiftConfirmOpen,
+  confirmDiscard: confirmDiscardAddGift,
+} = useDiscardableDialog(addGiftOpenState, () => addGiftFormRef.value?.isDirty() ?? false)
 
 async function handleAddGift(fields: GiftInsert, giftRecipients: GiftRecipientInput[]) {
   const created = await addGift(fields, giftRecipients)
@@ -147,6 +156,7 @@ function handleRecipientCreated() {
       description="Track a gift for one or more recipients."
     >
       <GiftForm
+        ref="addGiftFormRef"
         id-scope="dashboard"
         :add-gift="handleAddGift"
         :loading="addGiftLoading"
@@ -155,5 +165,14 @@ function handleRecipientCreated() {
         :current-recipient-id="selectedRecipientId"
       />
     </ResponsiveDialog>
+
+    <ConfirmDialog
+      v-model:open="discardAddGiftConfirmOpen"
+      title="Discard unsaved changes?"
+      description="You have unsaved changes to this gift. Closing now will discard them."
+      cancel-label="Keep editing"
+      confirm-label="Discard changes"
+      @confirm="confirmDiscardAddGift"
+    />
   </main>
 </template>

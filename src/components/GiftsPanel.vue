@@ -26,7 +26,7 @@ const {
   fetchError,
   updateLoading,
   updateError,
-  deleteLoading,
+  deletingId,
   deleteError,
   fetchGifts,
   updateGift,
@@ -81,7 +81,7 @@ defineExpose({
       :error="fetchError || deleteError"
       :update-loading="updateLoading"
       :update-error="updateError"
-      :delete-loading="deleteLoading"
+      :deleting-id="deletingId"
       :update-gift="updateGift"
       :delete-gift="deleteGift"
       :recipients="recipients"

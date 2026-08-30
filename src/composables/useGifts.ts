@@ -59,7 +59,10 @@ export function useGifts(recipientId: string) {
   const addError = ref<string | null>(null)
   const updateLoading = ref(false)
   const updateError = ref<string | null>(null)
-  const deleteLoading = ref(false)
+  // The id of the gift currently being deleted (null when no delete is in flight) — tracked by id
+  // rather than a single boolean so the Returns section and the active list, which share this
+  // composable instance, don't both show "Deleting…" when only one row's delete is in flight.
+  const deletingId = ref<string | null>(null)
   const deleteError = ref<string | null>(null)
   let cachedContextId: string | null = null
 
@@ -415,7 +418,7 @@ export function useGifts(recipientId: string) {
   }
 
   async function deleteGift(id: string) {
-    deleteLoading.value = true
+    deletingId.value = id
     try {
       const { error: supabaseError } = await supabase.from('gifts').delete().eq('id', id)
 
@@ -429,7 +432,7 @@ export function useGifts(recipientId: string) {
     } catch (e: unknown) {
       deleteError.value = errorMessage(e, 'Failed to delete gift')
     } finally {
-      deleteLoading.value = false
+      deletingId.value = null
     }
   }
 
@@ -442,7 +445,7 @@ export function useGifts(recipientId: string) {
     addError,
     updateLoading,
     updateError,
-    deleteLoading,
+    deletingId,
     deleteError,
     fetchGifts,
     addGift,

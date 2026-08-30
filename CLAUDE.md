@@ -33,6 +33,8 @@ npm run preview
 
 `.env` is gitignored; never commit real Supabase credentials.
 
+For manually driving the running app past sign-in (e.g. with the `run` skill / Playwright), `.env` also holds `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` for a real Supabase auth account to log in with — check there before asking the developer for credentials.
+
 ## Project Structure
 
 - `src/main.ts` — app entry point

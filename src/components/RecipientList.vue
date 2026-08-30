@@ -30,7 +30,7 @@ onMounted(() => {
     </Alert>
 
     <p v-if="!fetchLoading && recipients.length === 0 && !fetchError" class="text-sm text-muted-foreground">
-      No recipients yet. Add one below.
+      No recipients yet. Add one to get started.
     </p>
 
     <div v-if="recipients.length > 0" class="flex flex-col gap-1">

@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldGroup, FieldLabel, FieldError } from '@/components/ui/field'
 
+const emit = defineEmits<{
+  created: []
+}>()
+
 const { createLoading, createError, createRecipient } = useRecipients()
 
 const name = ref('')
@@ -15,6 +19,7 @@ async function handleSubmit() {
   if (created) {
     name.value = ''
     nameInput.value?.focus()
+    emit('created')
   }
 }
 </script>

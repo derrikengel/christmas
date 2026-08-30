@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { evenSplit, allocationsWithinTolerance } from '../lib/giftAllocations'
+import { GIFT_STATUS_DOT_CLASS } from '../lib/giftStatus'
 import type { Gift, GiftInsert, GiftUpdate, GiftRecipientInput } from '../composables/useGifts'
 import type { GiftStatus } from '../lib/database.types'
 import type { Recipient } from '../composables/useRecipients'
@@ -45,6 +46,9 @@ const props = withDefaults(
     error?: string | null
     recipients?: Recipient[]
     currentRecipientId?: string | null
+    // Distinguishes this form's element ids from another GiftForm instance mounted at the same
+    // time (e.g. a recipient's own inline "add gift" form vs. the dashboard's global one).
+    idScope?: string
   }>(),
   {
     gift: null,
@@ -54,6 +58,7 @@ const props = withDefaults(
     error: null,
     recipients: () => [],
     currentRecipientId: null,
+    idScope: 'new',
   },
 )
 
@@ -258,14 +263,14 @@ defineExpose({
   <form @submit.prevent="handleSubmit">
     <FieldGroup>
       <Field>
-        <FieldLabel :for="`gift-name-${gift?.id ?? 'new'}`">Gift name</FieldLabel>
-        <Input :id="`gift-name-${gift?.id ?? 'new'}`" ref="nameInput" v-model="fields.name" type="text" required />
+        <FieldLabel :for="`gift-name-${gift?.id ?? idScope}`">Gift name</FieldLabel>
+        <Input :id="`gift-name-${gift?.id ?? idScope}`" ref="nameInput" v-model="fields.name" type="text" required />
       </Field>
 
       <Field>
-        <FieldLabel :for="`gift-cost-${gift?.id ?? 'new'}`">Cost</FieldLabel>
+        <FieldLabel :for="`gift-cost-${gift?.id ?? idScope}`">Cost</FieldLabel>
         <Input
-          :id="`gift-cost-${gift?.id ?? 'new'}`"
+          :id="`gift-cost-${gift?.id ?? idScope}`"
           v-model="fields.cost"
           type="number"
           min="0"
@@ -275,7 +280,7 @@ defineExpose({
 
       <FieldSet
         v-if="recipients.length > 0"
-        :aria-describedby="recipientSelectionError ? `gift-recipients-error-${gift?.id ?? 'new'}` : undefined"
+        :aria-describedby="recipientSelectionError ? `gift-recipients-error-${gift?.id ?? idScope}` : undefined"
       >
         <FieldLegend variant="label">Recipients</FieldLegend>
         <Combobox v-model="selectedRecipients" multiple by="id">
@@ -312,7 +317,7 @@ defineExpose({
             </ComboboxViewport>
           </ComboboxList>
         </Combobox>
-        <FieldError v-if="recipientSelectionError" :id="`gift-recipients-error-${gift?.id ?? 'new'}`">
+        <FieldError v-if="recipientSelectionError" :id="`gift-recipients-error-${gift?.id ?? idScope}`">
           {{ recipientSelectionError }}
         </FieldError>
       </FieldSet>
@@ -326,11 +331,11 @@ defineExpose({
               :key="id"
               orientation="horizontal"
             >
-              <FieldLabel :for="`gift-allocation-${gift?.id ?? 'new'}-${id}`" class="flex-1 font-normal">
+              <FieldLabel :for="`gift-allocation-${gift?.id ?? idScope}-${id}`" class="flex-1 font-normal">
                 {{ recipientName(id) }}
               </FieldLabel>
               <Input
-                :id="`gift-allocation-${gift?.id ?? 'new'}-${id}`"
+                :id="`gift-allocation-${gift?.id ?? idScope}-${id}`"
                 v-model="allocations[id]"
                 type="number"
                 min="0"
@@ -343,25 +348,37 @@ defineExpose({
       </div>
 
       <Field>
-        <FieldLabel :for="`gift-store-${gift?.id ?? 'new'}`">Store</FieldLabel>
-        <Input :id="`gift-store-${gift?.id ?? 'new'}`" v-model="fields.store" type="text" />
+        <FieldLabel :for="`gift-store-${gift?.id ?? idScope}`">Store</FieldLabel>
+        <Input :id="`gift-store-${gift?.id ?? idScope}`" v-model="fields.store" type="text" />
       </Field>
 
       <Field>
-        <FieldLabel :for="`gift-product-link-${gift?.id ?? 'new'}`">Product link</FieldLabel>
-        <Input :id="`gift-product-link-${gift?.id ?? 'new'}`" v-model="fields.product_link" type="url" />
+        <FieldLabel :for="`gift-product-link-${gift?.id ?? idScope}`">Product link</FieldLabel>
+        <Input :id="`gift-product-link-${gift?.id ?? idScope}`" v-model="fields.product_link" type="url" />
       </Field>
 
       <Field>
-        <FieldLabel :for="`gift-status-${gift?.id ?? 'new'}`">Status</FieldLabel>
+        <FieldLabel :for="`gift-status-${gift?.id ?? idScope}`">Status</FieldLabel>
         <Select v-model="fields.status">
-          <SelectTrigger :id="`gift-status-${gift?.id ?? 'new'}`" class="w-full">
-            <SelectValue />
+          <SelectTrigger :id="`gift-status-${gift?.id ?? idScope}`" class="w-full">
+            <SelectValue v-slot="{ modelValue }">
+              <span class="inline-flex items-center gap-2">
+                <span
+                  class="size-2 rounded-full"
+                  :class="GIFT_STATUS_DOT_CLASS[modelValue as GiftStatus]"
+                  aria-hidden="true"
+                />
+                {{ modelValue }}
+              </span>
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
               <SelectItem v-for="status in statuses" :key="status" :value="status">
-                {{ status }}
+                <span class="inline-flex items-center gap-2">
+                  <span class="size-2 rounded-full" :class="GIFT_STATUS_DOT_CLASS[status]" aria-hidden="true" />
+                  {{ status }}
+                </span>
               </SelectItem>
             </SelectGroup>
           </SelectContent>
@@ -371,13 +388,13 @@ defineExpose({
       <div aria-live="polite">
         <FieldGroup>
           <Field v-if="fields.status === 'Shipped'">
-            <FieldLabel :for="`gift-tracking-link-${gift?.id ?? 'new'}`">Shipment tracking link</FieldLabel>
-            <Input :id="`gift-tracking-link-${gift?.id ?? 'new'}`" v-model="shipmentTrackingLink" type="url" />
+            <FieldLabel :for="`gift-tracking-link-${gift?.id ?? idScope}`">Shipment tracking link</FieldLabel>
+            <Input :id="`gift-tracking-link-${gift?.id ?? idScope}`" v-model="shipmentTrackingLink" type="url" />
           </Field>
 
           <Field v-if="fields.status === 'Received'">
-            <FieldLabel :for="`gift-storage-location-${gift?.id ?? 'new'}`">Storage location</FieldLabel>
-            <Input :id="`gift-storage-location-${gift?.id ?? 'new'}`" v-model="storageLocation" type="text" />
+            <FieldLabel :for="`gift-storage-location-${gift?.id ?? idScope}`">Storage location</FieldLabel>
+            <Input :id="`gift-storage-location-${gift?.id ?? idScope}`" v-model="storageLocation" type="text" />
           </Field>
         </FieldGroup>
       </div>

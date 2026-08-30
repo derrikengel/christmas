@@ -3,9 +3,7 @@ import { ref, onMounted, nextTick } from 'vue'
 import { useGifts } from '../composables/useGifts'
 import { useRecipients } from '../composables/useRecipients'
 import GiftList from './GiftList.vue'
-import GiftForm from './GiftForm.vue'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 
 const props = withDefaults(
   defineProps<{
@@ -26,14 +24,11 @@ const {
   returnedGifts,
   fetchLoading,
   fetchError,
-  addLoading,
-  addError,
   updateLoading,
   updateError,
   deleteLoading,
   deleteError,
   fetchGifts,
-  addGift,
   updateGift,
   deleteGift,
 } = useGifts(props.recipientId)
@@ -55,6 +50,13 @@ onMounted(async () => {
 function handleBack() {
   emit('back')
 }
+
+// Lets the dashboard's global "Add gift" dialog (a separate useGifts('') instance) refresh this
+// panel's own list after adding a gift for the recipient currently being viewed — otherwise a
+// gift added that way wouldn't appear here until navigating away and back.
+defineExpose({
+  refetch: fetchGifts,
+})
 </script>
 
 <template>
@@ -85,19 +87,5 @@ function handleBack() {
       :recipients="recipients"
       :current-recipient-id="recipientId"
     />
-
-    <Separator />
-
-    <section class="flex flex-col gap-3">
-      <h3 class="text-sm font-medium text-muted-foreground">Add a gift</h3>
-      <GiftForm
-        :add-gift="addGift"
-        :update-gift="null"
-        :loading="addLoading"
-        :error="addError"
-        :recipients="recipients"
-        :current-recipient-id="recipientId"
-      />
-    </section>
   </div>
 </template>

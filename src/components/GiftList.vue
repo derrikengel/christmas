@@ -4,6 +4,7 @@ import type { ComponentPublicInstance } from 'vue'
 import GiftForm from './GiftForm.vue'
 import type { Gift, GiftRecipientInput, GiftUpdate } from '../composables/useGifts'
 import type { Recipient } from '../composables/useRecipients'
+import { GIFT_STATUS_BADGE_CLASS } from '../lib/giftStatus'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -103,7 +104,7 @@ function otherRecipientNames(gift: Gift) {
     </Alert>
 
     <p v-if="!loading && gifts.length === 0 && !error" class="text-sm text-muted-foreground">
-      No gifts yet. Add one below.
+      No gifts yet. Use the Add button to track one.
     </p>
 
     <ul v-if="gifts.length > 0" class="flex flex-col">
@@ -139,7 +140,7 @@ function otherRecipientNames(gift: Gift) {
                 <p class="text-sm text-muted-foreground">
                   <span v-if="gift.cost !== null && gift.cost !== undefined">{{ formatCost(gift.cost) }} · </span>
                   <span v-if="gift.store">{{ gift.store }} · </span>
-                  <Badge variant="outline">{{ gift.status }}</Badge>
+                  <Badge :class="GIFT_STATUS_BADGE_CLASS[gift.status]">{{ gift.status }}</Badge>
                 </p>
               </div>
               <div class="flex gap-2 shrink-0">

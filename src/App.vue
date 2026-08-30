@@ -2,19 +2,48 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { useAuth } from './composables/useAuth'
 import { useRecipients } from './composables/useRecipients'
+import { useGifts, type GiftInsert, type GiftRecipientInput } from './composables/useGifts'
 import SignInForm from './components/SignInForm.vue'
 import RecipientList from './components/RecipientList.vue'
 import RecipientForm from './components/RecipientForm.vue'
+import GiftForm from './components/GiftForm.vue'
 import GiftsPanel from './components/GiftsPanel.vue'
+import ResponsiveDialog from './components/ResponsiveDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+import { GiftIcon, PlusIcon, UserIcon } from '@lucide/vue'
 
 const { user, signOut } = useAuth()
 const { recipients } = useRecipients()
+// Only the insert path (addGift) is used here — the dashboard's global "Add gift" dialog isn't
+// scoped to any one recipient's list, so the recipient-scoped reactive state this composable
+// otherwise tracks (gifts, fetchGifts, etc.) is irrelevant and the id passed in is never used by addGift.
+const { addGift, addLoading: addGiftLoading, addError: addGiftError } = useGifts('')
 
 const headingRef = ref<HTMLElement | null>(null)
 const recipientsHeadingRef = ref<HTMLElement | null>(null)
+const giftsPanelRef = ref<InstanceType<typeof GiftsPanel> | null>(null)
 const selectedRecipientId = ref<string | null>(null)
+const addMenuOpen = ref(false)
+const addRecipientOpen = ref(false)
+const addGiftOpen = ref(false)
+
+async function handleAddGift(fields: GiftInsert, giftRecipients: GiftRecipientInput[]) {
+  const created = await addGift(fields, giftRecipients)
+  if (created && giftRecipients.some((r) => r.recipientId === selectedRecipientId.value)) {
+    giftsPanelRef.value?.refetch()
+  }
+  return created
+}
+
+function openAddGift() {
+  addMenuOpen.value = false
+  addGiftOpen.value = true
+}
+
+function openAddRecipient() {
+  addMenuOpen.value = false
+  addRecipientOpen.value = true
+}
 
 const selectedRecipientName = computed(
   () => recipients.value.find((recipient) => recipient.id === selectedRecipientId.value)?.name ?? '',
@@ -45,6 +74,10 @@ watch(selectedRecipientId, async (id) => {
 function handleSignOut() {
   signOut().catch(() => {})
 }
+
+function handleRecipientCreated() {
+  addRecipientOpen.value = false
+}
 </script>
 
 <template>
@@ -59,11 +92,15 @@ function handleSignOut() {
         >
           Christmas App
         </h1>
-        <Button type="button" @click="handleSignOut">Sign out</Button>
+        <Button type="button" size="sm" @click="addMenuOpen = true">
+          Add
+          <PlusIcon />
+        </Button>
       </div>
 
       <GiftsPanel
         v-if="selectedRecipientId"
+        ref="giftsPanelRef"
         :key="selectedRecipientId"
         :recipient-id="selectedRecipientId"
         :recipient-name="selectedRecipientName"
@@ -78,9 +115,45 @@ function handleSignOut() {
           Recipients
         </h2>
         <RecipientList @select="handleSelectRecipient" />
-        <Separator />
-        <RecipientForm />
       </section>
+
+      <Button type="button" variant="ghost" class="self-start" @click="handleSignOut">Sign out</Button>
     </div>
+
+    <ResponsiveDialog v-model:open="addMenuOpen" title="Add" description="Choose what you'd like to add.">
+      <div class="flex flex-col gap-1">
+        <Button type="button" variant="ghost" size="lg" class="justify-start" @click="openAddGift">
+          <GiftIcon />
+          Gift
+        </Button>
+        <Button type="button" variant="ghost" size="lg" class="justify-start" @click="openAddRecipient">
+          <UserIcon />
+          Recipient
+        </Button>
+      </div>
+    </ResponsiveDialog>
+
+    <ResponsiveDialog
+      v-model:open="addRecipientOpen"
+      title="Add recipient"
+      description="Track gifts for someone new this year."
+    >
+      <RecipientForm @created="handleRecipientCreated" />
+    </ResponsiveDialog>
+
+    <ResponsiveDialog
+      v-model:open="addGiftOpen"
+      title="Add gift"
+      description="Track a gift for one or more recipients."
+    >
+      <GiftForm
+        id-scope="dashboard"
+        :add-gift="handleAddGift"
+        :loading="addGiftLoading"
+        :error="addGiftError"
+        :recipients="recipients"
+        :current-recipient-id="selectedRecipientId"
+      />
+    </ResponsiveDialog>
   </main>
 </template>
